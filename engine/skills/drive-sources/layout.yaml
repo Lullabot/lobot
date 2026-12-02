@@ -85,7 +85,7 @@ items:
     kind: folder
     purpose: output
     record: docs/meetings/
-    why: "Shareable copies of reviewed meeting notes, filed next to the transcripts they came from, so the team can read them without the Project Brain."
+    why: "Meeting notes, filed as soon as they're written, filed next to the transcripts they came from, so the team can read them without the Project Brain."
   maintenance-logs:
     name: "<KEY> Maintenance Logs"
     look_for: ["Maintenance logs", "RAID log", "Risk log", "Risk register", "Decision log", "Questions log", "Project logs"]
