@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<!-- Lobot dashboard template. Fill the {{...}} placeholders, publish, then declare capabilities {"db": {}, "user": {}} (plus "mcp" for live sources). See .ai/general/skills/dashboard/SKILL.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>{{PROJECT_NAME}} PM Dashboard</title>
+<meta name="claude:search" content="A project manager's dashboard with tabs for home, people, questions, tasks, risks, decisions, a glossary, and agent proposals. Each tab shows short, scannable cards with details that fold open, filters, and a refresh button. Similar to a project tracker or status board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Base: the review desk's tokens and card styles, so the dashboard matches the pages it replaces. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1d2430; --muted:#5d6878; --line:#dde1e8;
+  --accent:#1f5f8b; --accent-soft:#e3eef6;
+  --todo:#6b7585; --todo-bg:#eef0f3;
+  --prog:#9a5b00; --prog-bg:#fdf0db;
+  --done:#1d7a46; --done-bg:#e1f3e8;
+  --na:#7b8290; --na-bg:#f0f1f3;
+  --sync:#a33a2b; --sync-bg:#fbe6e2;
+  --crit:#b3261e; --crit-bg:#fbe4e2; --warn:#9a5b00; --calm:#2f6f8f;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2028; --fg:#e4e8ee; --muted:#9aa4b2; --line:#2c3440;
+  --accent:#7cb4dc; --accent-soft:#1c2c3a;
+  --todo:#a3acb9; --todo-bg:#242b35; --prog:#f0b45a; --prog-bg:#33281a;
+  --done:#6fcf97; --done-bg:#183025; --na:#8a919c; --na-bg:#222830;
+  --sync:#f08b7a; --sync-bg:#3a201c; --crit:#f2867c; --crit-bg:#3b1f1d; --warn:#f0b45a; --calm:#7cb4dc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2028; --fg:#e4e8ee; --muted:#9aa4b2; --line:#2c3440;
+  --accent:#7cb4dc; --accent-soft:#1c2c3a;
+  --todo:#a3acb9; --todo-bg:#242b35; --prog:#f0b45a; --prog-bg:#33281a;
+  --done:#6fcf97; --done-bg:#183025; --na:#8a919c; --na-bg:#222830;
+  --sync:#f08b7a; --sync-bg:#3a201c; --crit:#f2867c; --crit-bg:#3b1f1d; --warn:#f0b45a; --calm:#7cb4dc; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 48px;display:grid;gap:18px}
+header{display:grid;gap:6px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:26px;line-height:1.2;margin:0;text-wrap:balance}
+/* Heading cascade: h1 the page, h2 a section of the panel, h3 a card's title, h4 a small head inside a card */
+h2{font-size:18px;line-height:1.3;margin:6px 0 0}
+h3{font-size:15px;line-height:1.3;margin:0}
+h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:4px 0 0}
+.sub{color:var(--muted);margin:0;max-width:68ch}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s-todo{color:var(--todo);background:var(--todo-bg)} .s-prog{color:var(--prog);background:var(--prog-bg)}
+.s-done{color:var(--done);background:var(--done-bg)} .s-na{color:var(--na);background:var(--na-bg)}
+.s-sync{color:var(--sync);background:var(--sync-bg)} .s-crit{color:var(--crit);background:var(--crit-bg)}
+.s-scope,.s-kind{color:var(--accent);background:var(--accent-soft)}
+.wnote{margin:-10px 0 0;padding:0 4px;font-size:13px;color:var(--muted)}
+.notice{background:var(--sync-bg);color:var(--sync);border-radius:8px;padding:10px 12px;font-size:14px}
+.sheets{background:var(--accent-soft);color:var(--fg);border-radius:8px;padding:10px 12px;font-size:14px}
+details.waiting{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.waiting>summary{cursor:pointer;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.waiting>summary .waithint{flex-basis:100%;font-weight:400;font-size:13px;color:var(--muted)}
+.wlist{display:grid;gap:6px;margin-top:10px;font-size:14px}
+.wrow{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.wrow .what{min-width:0;overflow-wrap:anywhere}
+.fld{color:var(--muted)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.tabs button{font:inherit;font-size:14px;font-weight:600;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 10px 9px;cursor:pointer;white-space:nowrap;display:inline-flex;gap:7px;align-items:center;border-radius:6px 6px 0 0}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tabs button:hover{color:var(--fg)}
+.count{font-size:12px;font-weight:700;min-width:1.7em;text-align:center;padding:1px 6px;border-radius:999px;background:var(--todo-bg);color:var(--todo);font-variant-numeric:tabular-nums}
+.count.hot{background:var(--prog-bg);color:var(--prog)}
+.count.zero{opacity:.55}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.toolbar .lbl{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+#scopeBar.idle button{opacity:.5}
+.scopenote{font-size:12.5px;color:var(--muted);margin-left:4px}
+.toolbar button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.qfilters{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.fsel{display:inline-flex;gap:8px;align-items:center}
+.fsel .lbl{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.fsel select{font-size:13px;padding:4px 8px}
+.panel{display:grid;gap:12px}
+.lead{color:var(--muted);font-size:14px;margin:0;max-width:72ch}
+ol.items{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+li.item{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:6px 18px;padding:14px 16px;border-top:1px solid var(--line);border-left:3px solid transparent}
+.side{display:grid;gap:16px;align-content:start;font-size:13px;min-width:0}
+.kv{display:grid;gap:4px;min-width:0}
+.kv .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.kv .v{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.kv .v,.kv .v *{font-family:var(--f-body);font-size:13px;font-variant-numeric:normal}
+.side select,.side input{width:100%;font-size:13px;padding:3px 6px}
+input.late{border-color:var(--crit);color:var(--crit)}
+.summary{font-weight:600}
+details.detail>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+details.detail>.title{margin-top:6px;font-size:14px}
+.fn{font-size:12px;color:var(--muted);display:grid;gap:2px;border-top:1px dashed var(--line);padding-top:7px;margin-top:2px;overflow-wrap:anywhere}
+.fn a{color:var(--muted)}
+li.item:first-child{border-top:0}
+/* Question cards */
+li.item.scard{grid-template-columns:minmax(0,1fr);padding:12px 16px}
+.scard .body{gap:6px}
+.scard .body>*{min-width:0}
+.qfolds>details>*{min-width:0;max-width:100%}
+.qhead{display:flex;gap:10px;align-items:flex-start}
+.qst{flex:none;box-sizing:border-box;width:12px;height:12px;margin:5px 4px 0 3px;border-radius:50%;border:2px solid var(--muted)}
+.qst-wait{border-color:var(--accent);border-style:dashed} .qst-half{border-color:var(--prog);background:linear-gradient(90deg,var(--prog) 50%,transparent 50%)} .qst-done{border-color:var(--done);background:var(--done)} .qst-off{border-color:var(--na);background:linear-gradient(135deg,transparent 42%,var(--na) 42% 58%,transparent 58%)}
+.qtitle{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.35}
+.qchips{flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.who-chip{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.who-chip .av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:700}
+.qdesc{margin:0 0 0 calc(1.2em + 10px);color:var(--muted);font-size:14px}
+.qfolds{display:flex;flex-wrap:wrap;gap:4px 18px;margin-left:calc(1.2em + 10px)}
+.qfolds>details{min-width:0;max-width:100%}
+.qfolds>details[open]{flex-basis:100%}
+.qdetail{display:grid;gap:6px;margin-top:6px}
+.qnext{margin:0 0 0 calc(1.2em + 10px);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qnext b{font-weight:600}
+label.ctl{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);font-weight:600}
+label.ctl select,label.ctl input{font-size:13px;padding:3px 6px}
+.scard .body>.qmeta+*{margin-top:0}
+.qpending{display:grid;gap:4px;margin-left:calc(1.2em + 10px)}
+.qsrc{margin:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+ul.rel{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px}
+ul.rel li{display:flex;gap:8px;align-items:baseline}
+ul.rel .ref{flex:none;font-family:var(--f-mono);font-size:12px}
+ul.rel li{min-width:0}
+ul.rel li>span:last-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ul.answer.alog{list-style:none;margin:0;display:grid;gap:6px;white-space:normal}
+.qmeta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);margin-left:calc(1.2em + 10px)}
+.qmeta .mono{font-size:12px}
+.qmeta a{color:var(--muted)}
+.scard .qfolds details.fb{border:0;padding:0;margin:0;background:none}
+.scard .body>textarea,.scard .body>.controls{margin-left:calc(1.2em + 10px)}
+@media (max-width:560px){.qhead{flex-wrap:wrap}.qchips{flex-basis:100%;justify-content:flex-start;margin-left:calc(1.2em + 10px)}}
+li.item.edge-crit{border-left-color:var(--crit)} li.item.edge-warn{border-left-color:var(--warn)} li.item.edge-calm{border-left-color:var(--calm)}
+.body{min-width:0;display:grid;gap:8px;align-content:start}
+.body>button{justify-self:start}
+.title{overflow-wrap:anywhere;white-space:pre-line}
+.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.more{font-size:13px;padding:0;border:0;background:none;color:var(--accent);justify-self:start;cursor:pointer;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.meta .src{overflow-wrap:anywhere}
+.answer{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.controls label{font-size:12px;color:var(--muted);font-weight:600;display:inline-flex;gap:6px;align-items:center}
+button{font:inherit;font-size:13px;font-weight:600;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:5px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button.chosen{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=date],textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+textarea{width:100%;min-height:58px;resize:vertical;line-height:1.4}
+input.grow{flex:1 1 14em;min-width:0}
+.empty{padding:16px;color:var(--muted);font-size:14px}
+details.closed>summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0;color:var(--muted)}
+details.closed>ol{margin-top:8px}
+li.item.dim .title{color:var(--muted)}
+form.add{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
+form.add .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot{color:var(--muted);font-size:13px}
+/* Structured proposals: headline, one-line summary, itemized changes; the full text folds away. */
+.rsum{margin:0;color:var(--muted);font-size:14px}
+ul.points{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:14px}
+ul.points li{overflow-wrap:anywhere}
+.prose{display:grid;gap:6px;font-size:14px;line-height:1.45}
+.prose p{margin:0;overflow-wrap:anywhere}
+.prose b{font-weight:600}
+/* Record references (T-012, Q-004, …): dotted underline, tooltip with what the record says. */
+.ref{font-family:var(--f-mono);font-size:.9em;color:var(--accent);border-bottom:1px dotted currentColor;cursor:help;white-space:nowrap;border-radius:3px}
+.ref.unknown{color:inherit;cursor:default;border-bottom-color:var(--line)}
+#tip{position:fixed;z-index:20;max-width:min(340px,calc(100vw - 32px));background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+#tip b{font-family:var(--f-mono);font-weight:600;margin-right:4px}
+@media (max-width:520px){li.item{grid-template-columns:1fr}.wrow{grid-template-columns:1fr}.side{display:flex;flex-wrap:wrap;gap:6px 14px}.kv{display:flex;gap:6px;align-items:center}.side select,.side input{width:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Dashboard additions: wider shell, top tab bar, sub-views, a source bar per tab, rolodex cards, feedback panels. */
+.wrap{max-width:1000px}
+.topbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}
+/* Home header: view switch and the time frame on the left, when this view was last updated on the right */
+.homehead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between}
+.homehead .frame{font-size:22px;font-weight:600;line-height:1.25;margin-top:8px}
+.homeact{display:flex;gap:10px;align-items:center}
+.updated{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 12px;font-size:12px;color:var(--muted);text-align:right}
+.updated b{display:block;font-size:14px;color:var(--fg);font-weight:600}
+.tabs.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}
+.views{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);justify-self:start}
+.views button{border:0;background:none;padding:4px 12px;border-radius:6px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.views button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.srcbar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+.srcbar b{color:var(--fg);font-weight:600}
+.srcbar .grow{flex:1}
+.srcbar button{padding:3px 10px;font-size:12.5px}
+.srcbar .err{color:var(--crit)}
+.waitline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.waitline a,.waitline button.link{font-size:13px;font-weight:600;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
+/* Home */
+.home{display:grid;gap:14px;container-type:inline-size}
+.sections{display:grid;gap:14px}
+@container (min-width:860px){.sections{grid-template-columns:1fr 1fr}.sections .wide{grid-column:1/-1}}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;align-content:start;min-width:0}
+.sec h3{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.sec h3 .stat{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-weight:500}
+.sec .warnnote{background:var(--prog-bg);color:var(--prog);border-radius:6px;padding:6px 8px;font-size:13px}
+ul.lines{list-style:none;margin:0;padding:0;display:grid}
+ul.lines li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;min-width:0}
+ul.lines li:first-child{border-top:0}
+ul.lines .when{font-size:12px;font-weight:600;white-space:nowrap;color:var(--muted);padding-top:2px}
+ul.lines .when.crit{color:var(--crit)} ul.lines .when.warn{color:var(--warn)}
+ul.lines .txt{min-width:0;overflow-wrap:anywhere}
+ul.lines .sub{grid-column:2;font-size:12.5px;color:var(--muted)}
+.grouphead{margin-top:4px}
+.grouphead h4{margin:0}
+table.mini{border-collapse:collapse;width:100%;font-size:13.5px}
+table.mini th,table.mini td{text-align:left;padding:4px 6px;border-top:1px solid var(--line)}
+table.mini th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-top:0}
+.copybox textarea{font-family:var(--f-mono);font-size:12.5px;min-height:90px}
+.secsrc{font-size:12px;color:var(--muted)}
+.secsrc a{color:var(--muted)}
+/* Rolodex cards (people, glossary, agents): a one-line face, details folded. */
+ol.deck{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+ol.deck>li{border-top:1px solid var(--line)}
+ol.deck>li:first-child{border-top:0}
+details.rcard>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 16px}
+details.rcard>summary::-webkit-details-marker{display:none}
+details.rcard>summary::before{content:"▸";color:var(--muted);font-size:12px;transition:transform .15s}
+details.rcard[open]>summary::before{transform:rotate(90deg)}
+details.rcard .face{font-weight:600}
+.raci{display:grid;gap:8px}
+.raciset{display:grid;gap:4px}
+.racihead{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
+.raciset ul.points{padding-left:2.4em}
+.who{display:grid;gap:1px;min-width:0;flex:1 1 16em}
+.who h3{font-weight:600}
+.who h3 em{font-weight:400;color:var(--muted)}
+.who small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.rcard .tags{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+details.rcard .inside{padding:0 16px 14px 34px;display:grid;gap:10px;font-size:14px}
+dl.facts{display:grid;grid-template-columns:8.5rem 1fr;gap:4px 12px;margin:0}
+dl.facts dt{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);font-weight:600;padding-top:2px}
+dl.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.l{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:4px;font-weight:700;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+.l-A{background:var(--crit-bg);color:var(--crit)} .l-R{background:var(--done-bg);color:var(--done)}
+.search{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search input{flex:1 1 12em;min-width:0;max-width:28em;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.fields{display:grid;gap:6px}
+.fields label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
+/* Feedback panel, on every card */
+details.fb{border-top:1px dashed var(--line);padding-top:6px}
+details.fb>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted)}
+details.fb>.fbin{display:grid;gap:6px;margin-top:6px}
+.fbkinds{display:flex;flex-wrap:wrap;gap:6px}
+.fbkinds button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.fbhint{font-size:12.5px;color:var(--muted);margin:0}
+.fbsent{font-size:12.5px;color:var(--sync)}
+.fbpart{font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+button.linkish{border:0;background:none;padding:0;font-size:12.5px;color:var(--accent);text-decoration:underline}
+/* Pending: Lucy's proposals at the top of the tab whose record they change */
+details.pending{border:1px solid var(--line);border-left:3px solid var(--sync);border-radius:10px;padding:8px 14px;background:var(--surface)}
+details.pending>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px;list-style-position:outside}
+details.pending>summary .hint{font-weight:400;font-size:13px;color:var(--muted)}
+details.pending>.pendin{display:grid;gap:10px;margin-top:10px}
+@media (max-width:520px){dl.facts{grid-template-columns:1fr}details.rcard .inside{padding-left:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">Lobot</div>
+    <h1 id="title">Dashboard</h1>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <details class="waiting" id="waitingBox" hidden>
+    <summary id="waitingSum">Waiting for Claude to file</summary>
+    <div class="wlist" id="waitingList"></div>
+    <p class="lead" id="waitingNote"></p>
+  </details>
+
+  <div class="toolbar" id="scopeBar" role="group" aria-label="Filter by scope">
+    <span class="lbl">Scope</span>
+    <span class="scopenote" id="scopeNote" hidden>This tab covers every site.</span>
+  </div>
+
+  <nav class="tabs top" role="tablist" aria-label="Dashboard" id="tabs"></nav>
+
+  <div class="srcbar" id="srcbar" hidden></div>
+
+  <section class="panel" id="panel" role="tabpanel">
+    <p class="empty">Loading from Lobot. If nothing shows, ask Claude to refresh the dashboard.</p>
+  </section>
+
+  <p class="foot">Lobot's files, Sheets, and task manager are the record. Changes here wait in the list at the top until Claude files them.</p>
+</div>
+
+<script>
+const CONFIG = {
+  project: "{{PROJECT_NAME}}",   // eyebrow and title
+  pm: "{{PM_NAME}}",             // the PM's name as in docs/people.yaml; new tasks default to this owner
+  scopes: {{SCOPES_JSON}},       // {} on a single-site project, else {"site-a": "Site A", ...}
+  // Sources the page reads itself (dashboard skill, "Sources and refresh"); {} when none.
+  // {tasks: {todoist: {projectId, sectionIds: [], excludeSectionIds: [], sectionScopes: {sectionId: scope}}},
+  //  risks: [{spreadsheetId, range, title, url, scope, columns: {field: "Header"}}], decisions: [...], questions: [...]}
+  live: {{LIVE_JSON}},
+};
+const LIVE = CONFIG.live || {};
+const HAS_SCOPES = Object.keys(CONFIG.scopes || {}).length > 0;
+const SCOPES = {...(CONFIG.scopes || {}), all: "Project-wide"};
+const RISK_SEV = ["High", "Medium", "Low", "TBD"], RISK_ST = ["Open", "Monitoring", "Closed"];
+const TASK_ST = ["open", "waiting", "done", "dropped"];
+const DEC_ST = ["pending", "approved", "denied", "superseded", "deprecated"];
+const CHECK_ST = ["Not started", "In progress", "Done", "Not applicable"];
+const Q_PRI = ["high", "medium", "low"], Q_PRI_LABEL = {high: "High", medium: "Medium", low: "Low"};
+const Q_KINDS = {questions: {project: "Project", housekeeping: "Housekeeping"}, product: {product: "Product", technical: "Technical"}};
+const priOf = d => Q_PRI.includes(d.priority) ? d.priority : "medium";
+const kindOf = d => ["housekeeping", "product", "technical"].includes(d.about) ? d.about : "project";
+const AGENT_DEC = {project: "Apply to this project", lobot: "Report to Lobot", dismiss: "Dismiss"};
+
+// Views: one per list, as on the review desk. coll: database collection; edit: fields the PM can change (compared to `synced`).
+const VIEWS = {
+  review: {label: "Proposals", coll: "review", edit: ["decision", "note"],
+    lead: "Changes Lucy proposes from what she processed. Approve, approve with a change, or drop each one.",
+    attention: d => !d.decision, closedLabel: "Decided"},
+  questions: {label: "For you", coll: "questions", edit: ["status", "answer", "priority"], live: "questions", filter: d => d.about !== "product" && d.about !== "technical",
+    lead: "Questions only you can answer, highest priority first.",
+    attention: d => d.status !== "answered", closedLabel: "Answered"},
+  product: {label: "For others", coll: "questions", edit: ["status", "answer", "priority"], live: "questions", filter: d => d.about === "product" || d.about === "technical",
+    lead: "Product and technical questions the work is waiting on, and who answers each.",
+    attention: d => d.status !== "answered", closedLabel: "Answered"},
+  mine: {label: "My tasks", coll: "tasks", edit: ["status", "due", "note"], filter: d => !!d.mine, live: "tasks",
+    lead: "Your own one-off actions. Done and dropped ones fold away.",
+    attention: d => d.status === "open" || d.status === "waiting", closedLabel: "Done or dropped"},
+  checklist: {label: "Checklists", coll: "checklist", edit: ["status", "note"], optional: true,
+    lead: "Kickoff checklist rows not yet done, by site.",
+    attention: d => d.status !== "Done" && d.status !== "Not applicable", closedLabel: "Done or not applicable"},
+  risks: {label: "Risks", coll: "risks", edit: ["severity", "status", "nextStep"], live: "risks",
+    lead: "Open risks, highest severity first. A TBD severity needs your call.",
+    attention: d => d.status !== "Closed", closedLabel: "Closed"},
+  decisions: {label: "Decision log", coll: "decisions", edit: ["status", "approver"], live: "decisions",
+    lead: "Pending decisions first; settled ones are folded below.",
+    attention: d => d.status === "pending", closedLabel: "Settled"},
+  glossary: {label: "Glossary", coll: "glossary", edit: ["term", "expands", "aka", "means", "remove"], quiet: true, noScope: true,
+    lead: "Terms with a meaning on this project. Open one to read or edit it; shared terms come with Lobot.",
+    attention: d => !d.remove, closedLabel: "Marked for removal"},
+  agents: {label: "Agents", coll: "agents", edit: ["decision", "note"], noScope: true,
+    lead: "Ways Lobot thinks its agents could do better. Apply one to this project, report it to Lobot for every project, or dismiss it.",
+    attention: d => d.status === "proposed" && !d.decision, closedLabel: "Decided"},
+};
+for (const [k, v] of Object.entries(VIEWS)) v.key = k;
+// Top tabs. A tab with several views shows a switch; `src` names its entry in meta/info.sources and the refresh request.
+const TOP = [
+  {key: "home", label: "Home"},
+  {key: "people", label: "People", src: "people"},
+  {key: "questions", label: "Questions", views: ["questions", "product"], src: "questions"},
+  {key: "tasks", label: "Tasks", views: ["mine", "checklist"], src: "tasks"},
+  {key: "risks", label: "Risks", views: ["risks"], src: "risks"},
+  {key: "decisions", label: "Decision log", views: ["decisions"], src: "decisions"},
+  {key: "glossary", label: "Glossary", views: ["glossary"], src: "glossary"},
+  {key: "agents", label: "Agents", views: ["agents"], src: "agents"},
+];
+// Lucy's proposals wait under "Pending" at the top of the tab whose record they change. The assistant sets `tab`;
+// without it the page reads `kind`. Kinds with no tab of their own (dossier, work breakdown, transcript cuts, sharing) go on Home.
+const PROPOSAL_TAB = [[/^questions?\b/i, "questions"], [/^tasks?\b/i, "tasks"], [/^risks?\b/i, "risks"], [/^(decisions?|adrs?)\b/i, "decisions"],
+  [/^glossary\b/i, "glossary"], [/^(people|raci)\b/i, "people"], [/^agents?\b/i, "agents"]];
+const tabOfProposal = d => TOP.some(t => t.key === d.tab) ? d.tab : ((PROPOSAL_TAB.find(([re]) => re.test(String(d.kind || "").trim())) || [])[1] || "home");
+const NO_SCOPE_TABS = ["home", "people", "glossary", "agents"];
+const pendingFor = t => data.review.filter(d => tabOfProposal(d) === t.key && (NO_SCOPE_TABS.includes(t.key) || inScope(d)));
+const COLLS = ["review", "questions", "tasks", "checklist", "risks", "decisions", "glossary", "agents", "people", "home", "feedback", "refresh", "live"];
+const data = Object.fromEntries(COLLS.map(c => [c, []]));
+data.meta = [];
+let db = null, mcp = null, canWrite = true, scopeF = "any", current = "home", loaded = false, homeView = null;
+const viewOf = {}; // top tab key -> chosen view key
+const drafts = {}, openText = new Set(), editing = new Set(), liveBusy = {}, liveErr = {};
+const qf = Object.fromEntries(Object.keys(Q_KINDS).map(k => [k, {kind: "any", pri: "any"}]));
+const qMatch = (t, d) => { const f = qf[t.key]; return !f || ((f.kind === "any" || kindOf(d) === f.kind) && (f.pri === "any" || priOf(d) === f.pri)); };
+let glossQ = "";
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, kids = []) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of [].concat(kids)) if (k != null) n.append(k); return n; };
+const pill = (cls, text) => el("span", {className: "pill " + cls, textContent: text});
+const store = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }};
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const show = v => v === "" || v == null ? "(blank)" : String(v);
+// Only web and mail links become links; anything else (a script or data address from a Sheet or a file) shows as plain text.
+const safeHref = h => { try { const u = new URL(String(h), "https://x.invalid/"); return ["https:", "http:", "mailto:"].includes(u.protocol) && /^(https?:|mailto:)/i.test(String(h).trim()) ? String(h).trim() : null; } catch (e) { return null; } };
+const link = (href, text) => safeHref(href) ? el("a", {href: safeHref(href), target: "_blank", rel: "noopener", textContent: text}) : el("span", {textContent: text});
+function notice(msg){ $("notice").textContent = msg || ""; $("notice").hidden = !msg; }
+function when(iso){
+  if (!iso) return "";
+  const d = new Date(iso); if (isNaN(d)) return String(iso);
+  const mins = Math.round((Date.now() - d) / 60000);
+  if (mins < 1) return "just now"; if (mins < 60) return `${mins} min ago`;
+  const same = d.toDateString() === new Date().toDateString();
+  return same ? "today at " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+}
+
+$("eyebrow").textContent = "Lobot";
+$("title").textContent = document.title = `${CONFIG.project} PM Dashboard`;
+
+// ---- Live sources: rows read from a connector, kept in live/<key> so the last read survives a reload ----
+const liveDoc = key => data.live.find(d => d.id === key);
+const liveConf = v => v && v.live && (v.live === "tasks" ? (LIVE.tasks && LIVE.tasks.todoist ? LIVE.tasks : null) : (Array.isArray(LIVE[v.live]) && LIVE[v.live].length ? LIVE[v.live] : null));
+const isLive = v => !!liveConf(v);
+function rowsOf(v){
+  if (isLive(v)) return ((liveDoc(v.live) || {}).rows || []).map(r => ({...r, _live: true})).filter(d => !v.filter || v.filter(d));
+  return data[v.coll].filter(d => !v.filter || v.filter(d));
+}
+// Sheet values are matched to the record's own values whatever their case ("Pending" reads as "pending").
+const CANON = {severity: ["High", "Medium", "Low", "TBD"], priority: ["high", "medium", "low"], about: ["project", "housekeeping", "product", "technical"]};
+const STATUS_BY = {risks: ["Open", "Monitoring", "Closed"], decisions: ["pending", "approved", "denied", "superseded", "deprecated"], questions: ["open", "asked", "partly-answered", "answered"]};
+const TODOIST_MAX = 500;
+const TODOIST_PRI = {p1: "high", p2: "medium", p3: "low", p4: "unset"};
+async function readTodoist(cfg){
+  const out = []; let cursor;
+  for (let page = 0; page * 100 < TODOIST_MAX; page++) {
+    const input = {projectId: cfg.projectId, limit: 100, responsibleUserFiltering: "all"}; if (cursor) input.cursor = cursor;
+    const res = await mcp.callTool("host:todoist", "find-tasks", input, {cache: false});
+    const p = res.payload || {};
+    (p.tasks || []).forEach(t => { if ((cfg.excludeSectionIds || []).includes(t.sectionId)) return; if (!cfg.sectionIds || !cfg.sectionIds.length || cfg.sectionIds.includes(t.sectionId)) out.push({scope: (cfg.sectionScopes || {})[t.sectionId] || "all", deadline: String(t.deadlineDate || "").slice(0, 10),
+      id: t.id, summary: t.content || "", description: t.description || "", due: String(t.dueDate || "").slice(0, 10), status: t.checked ? "done" : "open",
+      priority: TODOIST_PRI[t.priority] || "unset", labels: t.labels || [], mine: true, link: `https://app.todoist.com/app/task/${t.id}`, source: "Todoist"}); });
+    if (!p.hasMore || !p.nextCursor) break; cursor = p.nextCursor;
+  }
+  return out;
+}
+async function readSheets(list){
+  const out = [];
+  for (const s of list) {
+    const res = await mcp.callTool("Google Sheets", "get_values", {spreadsheetId: s.spreadsheetId, range: s.range}, {cache: false});
+    const vals = (res.payload && res.payload.values) || [];
+    const head = (vals[0] || []).map(h => String(h).trim());
+    const col = Object.fromEntries(Object.entries(s.columns || {}).map(([f, h]) => [f, head.indexOf(String(h).trim())]));
+    const missing = Object.entries(col).filter(([, i]) => i < 0).map(([f]) => s.columns[f]);
+    if (missing.length || !("id" in col)) throw {code: "columns", message: `${s.title || "The Sheet"} has no column named ${missing.length ? missing.map(m => `“${m}”`).join(", ") : "for the ID"}. Ask Claude to check the column mapping.`};
+    vals.slice(1).forEach(r => {
+      const doc = {}; for (const [f, i] of Object.entries(col)) if (i >= 0 && r[i] != null && r[i] !== "") doc[f] = String(r[i]);
+      for (const [f, list] of Object.entries(CANON)) if (doc[f]) { const hit = list.find(x => x.toLowerCase() === doc[f].trim().toLowerCase()); if (hit) doc[f] = hit; }
+      if (!doc.id) return;
+      const twin = out.find(o => o.id === doc.id && o.sheet !== s.title && JSON.stringify({...o, sheet: 0, link: 0, scope: 0}) === JSON.stringify({...doc, sheet: 0, link: 0, scope: 0}));
+      if (twin) { twin.scope = "all"; return; }
+      out.push({...doc, sheet: s.title, link: doc.link || s.url, scope: s.scope || "all"});
+    });
+  }
+  return out;
+}
+const LIVE_HELP = {
+  server_not_connected: s => s === "host:todoist" ? "Todoist is reached through the Claude desktop app. Open this page there, with Todoist connected." : "Add Google Sheets in claude.ai Settings → Connectors.",
+  needs_reauth: s => `Reconnect ${s === "host:todoist" ? "Todoist" : "Google Sheets"} in claude.ai Settings → Connectors.`,
+  not_in_manifest: () => "This page isn't allowed to use that connector yet. Ask Claude to reconnect it, or to refresh this tab instead.",
+  approval_required: () => "Allow the page to use the connector, then press Refresh again.",
+  blocked_by_policy: () => "Your organization blocks that connector here. Ask Claude to refresh it instead.",
+  selection_required: () => "Choose which connector to use when claude.ai asks, then press Refresh.",
+};
+async function refreshLive(v){
+  const key = v.live, server = key === "tasks" ? "host:todoist" : "Google Sheets";
+  if (!mcp) { liveErr[key] = "Live refresh needs the Claude app or claude.ai with your connectors. Ask Claude to refresh this tab instead."; render(); return; }
+  liveBusy[key] = true; liveErr[key] = ""; render();
+  let rows = null;
+  try {
+    rows = key === "tasks" ? await readTodoist(LIVE.tasks.todoist) : (await readSheets(LIVE[key])).map(d => { const st = STATUS_BY[key], hit = st && d.status && st.find(x => x.toLowerCase().replace(/-/g, " ") === d.status.trim().toLowerCase().replace(/-/g, " ")); return hit ? {...d, status: hit} : d; });
+  } catch (e) {
+    const code = e && e.code, h = LIVE_HELP[code];
+    liveErr[key] = code === "columns" ? e.message : h ? h(server) : `Couldn't read ${server === "host:todoist" ? "Todoist" : "the Sheet"}${e && e.message ? ": " + e.message : ""}. The last read is still shown.`;
+  }
+  if (rows) {
+    const doc = {id: key, rows, at: new Date().toISOString()};
+    data.live = data.live.filter(d => d.id !== key).concat(doc);
+    if (key === "tasks" && rows.length >= TODOIST_MAX) liveErr[key] = `Showing the first ${TODOIST_MAX} tasks.`;
+    if (db && canWrite) try { await db.collection("live").doc(key).set(doc); } catch (e) { liveErr[key] = "Read just now, but the page couldn't keep a copy, so it reads again next time."; }
+  }
+  liveBusy[key] = false; render();
+}
+// Once the page has read a live source before (so the PM has allowed the connector), read it again on open when that copy is over an hour old.
+let autoDone = false;
+function autoRefresh(){
+  if (autoDone || !mcp || !loaded) return; autoDone = true;
+  const seen = new Set();
+  allViews.filter(isLive).forEach(v => { if (seen.has(v.live)) return; seen.add(v.live); const d = liveDoc(v.live); if (d && d.at && Date.now() - new Date(d.at) > 3600e3) refreshLive(v); });
+}
+async function requestRefresh(src){
+  if (!db || !canWrite) return;
+  try { await db.collection("refresh").doc(src).set({tab: src, at: new Date().toISOString()}); notice(""); }
+  catch (e) { notice("The refresh request wasn't saved. You may only have view access to this page."); }
+}
+
+// ---- Waiting-to-file logic ----
+const allViews = Object.values(VIEWS);
+const inScope = d => scopeF === "any" || (d.scope || "all") === scopeF;
+const scopeOk = v => d => v.noScope || inScope(d); // glossary and agents have no scope
+function diffs(v, d){ if (!d.synced) return null; return v.edit.filter(f => (d[f] ?? "") !== (d.synced[f] ?? "")); }
+const isPending = (v, d) => !d._live && !d.shared && (!d.synced || diffs(v, d).length > 0);
+const viewsOf = t => (t.views || []).map(k => VIEWS[k]).filter(v => !v.optional || rowsOf(v).length);
+const attentionCount = t => pendingFor(t).filter(VIEWS.review.attention).length + (t.key === "people" || t.key === "home" ? 0 : viewsOf(t).filter(v => !v.quiet).reduce((n, v) => n + rowsOf(v).filter(scopeOk(v)).filter(v.attention).length, 0));
+
+// ---- Scope filter ----
+if (HAS_SCOPES) {
+  const mk = (k, label) => { const b = el("button", {id: "sc-" + k, type: "button", textContent: label}); b.setAttribute("aria-pressed", String(k === scopeF)); b.onclick = () => { scopeF = k; document.querySelectorAll("#scopeBar button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); }; return b; };
+  $("scopeNote").before(mk("any", "All"), ...Object.entries(SCOPES).map(([k, l]) => mk(k, l)));
+}
+
+// ---- Tabs ----
+const fromHash = location.hash.replace("#", "");
+current = TOP.some(t => t.key === fromHash) ? fromHash : (TOP.some(t => t.key === store.get("dashboard-tab")) ? store.get("dashboard-tab") : "home");
+function selectTab(key, focus){
+  current = key; store.set("dashboard-tab", key);
+  try { history.replaceState(null, "", "#" + key); } catch (e) {}
+  render(); if (focus) $("tab-" + key).focus();
+  scrollTo({top: 0});
+}
+TOP.forEach((t, i) => {
+  const b = el("button", {id: "tab-" + t.key, type: "button", role: "tab"}, [el("span", {textContent: t.label}), el("span", {className: "count", id: "count-" + t.key, textContent: "–"})]);
+  b.onclick = () => selectTab(t.key);
+  b.onkeydown = e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); selectTab(TOP[(i + d + TOP.length) % TOP.length].key, true); } };
+  $("tabs").append(b);
+});
+
+// ---- Rendering ----
+function render(){
+  const act = document.activeElement, actId = act && act.id && act.closest && act.closest("#panel") ? act.id : null;
+  const sel = actId && "selectionStart" in act ? [act.selectionStart, act.selectionEnd] : null;
+  const info = data.meta.find(d => d.id === "info") || {};
+
+  TOP.forEach(t => {
+    const c = $("count-" + t.key);
+    if (c) { const n = attentionCount(t); c.textContent = loaded ? n : "–"; c.className = "count" + (n ? " hot" : " zero"); }
+    const b = $("tab-" + t.key); b.setAttribute("aria-selected", String(t.key === current)); b.tabIndex = t.key === current ? 0 : -1;
+  });
+  $("panel").setAttribute("aria-labelledby", "tab-" + current);
+  renderWaiting();
+
+  const t = TOP.find(x => x.key === current);
+  // The site filter sits above the tabs and stays put; on tabs it doesn't narrow, it dims and says so.
+  const unscoped = NO_SCOPE_TABS.includes(t.key);
+  $("scopeBar").hidden = !HAS_SCOPES; $("scopeBar").classList.toggle("idle", unscoped); $("scopeNote").hidden = !unscoped;
+  renderSource(t, info);
+  const kids = !loaded ? [el("p", {className: "empty", textContent: "Loading…"})]
+    : t.key === "home" ? renderHome(info)
+    : [...renderPending(t), ...(t.key === "people" ? renderPeople(info) : renderViews(t, info))];
+  $("panel").replaceChildren(...kids);
+  if (actId && $(actId)) { const n = $(actId); n.focus(); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) {} }
+}
+
+function renderWaiting(){
+  const waiting = [];
+  allViews.forEach(v => rowsOf(v).forEach(d => { if (isPending(v, d) && !waiting.some(w => w.d === d)) waiting.push({v, d}); }));
+  const fb = data.feedback, rq = data.refresh;
+  const n = waiting.length + fb.length + rq.length;
+  $("waitingBox").hidden = !n;
+  if (!n) return;
+  $("waitingSum").replaceChildren(pill("s-sync", `${n} waiting`), el("span", {textContent: "Changes Claude hasn't filed yet"}),
+    el("span", {className: "waithint", textContent: "This page can't reach Claude on its own. To file these changes, tell Claude to \u201cupdate the dashboard\u201d."}));
+  $("waitingList").replaceChildren(
+    ...waiting.map(({v, d}) => el("div", {className: "wrow"}, [
+      el("span", {className: "mono", textContent: d.id}),
+      el("div", {className: "what"}, d.synced
+        ? diffs(v, d).map(f => el("div", {}, [el("span", {className: "fld", textContent: f + ": "}), `${show(d.synced[f])} → ${show(d[f])}`]))
+        : [el("div", {}, [pill("s-sync", "New"), " ", summaryText(d)])])])),
+    ...fb.map(f => el("div", {className: "wrow"}, [el("span", {className: "mono", textContent: f.itemId || f.tab}),
+      el("div", {className: "what"}, [pill("s-kind", FB_LABEL[f.kind] || f.kind), " ", f.text || ""])])),
+    ...rq.map(r => el("div", {className: "wrow"}, [el("span", {className: "mono", textContent: r.tab}), el("div", {className: "what", textContent: "Refresh requested " + when(r.at)})])));
+  $("waitingNote").textContent = "Claude can also file them on a schedule, such as every weekday afternoon.";
+}
+
+// Where the current tab's data comes from, when it was last refreshed, and a Refresh button.
+function renderSource(t, info){
+  const bar = $("srcbar");
+  const src = t.src; // Home has none: it gathers every source, and each section lists its own.
+  const views = viewsOf(t), liveV = views.find(isLive);
+  if (!src || !loaded) { bar.hidden = true; return; }
+  const s = (info.sources || {})[src] || {};
+  const kids = [];
+  if (liveV && (viewOf[t.key] ? VIEWS[viewOf[t.key]] === liveV : views[0] === liveV)) {
+    const key = liveV.live, ld = liveDoc(key) || {};
+    kids.push(el("span", {}, ["Source: ", el("b", {textContent: key === "tasks" ? "Todoist" : "Google Sheets"})]),
+      el("span", {textContent: ld.at ? "read " + when(ld.at) : "not read yet"}), el("span", {className: "grow"}),
+      el("button", {type: "button", id: "refresh-" + key, textContent: liveBusy[key] ? "Refreshing…" : "Refresh", disabled: !!liveBusy[key], onclick: () => refreshLive(liveV)}));
+    if (liveErr[key]) kids.push(el("div", {className: "err", style: "flex-basis:100%", textContent: liveErr[key]}));
+  } else {
+    const asked = data.refresh.find(r => r.id === src);
+    const label = {sheets: "Google Sheets", todoist: "Todoist", drive: "Google Drive"}[s.kind] || "Lobot's files";
+    kids.push(el("span", {}, ["Source: ", s.link ? link(s.link, s.label || label) : el("b", {textContent: s.label || label})]),
+      el("span", {textContent: s.at ? "refreshed " + when(s.at) : "not refreshed yet"}), el("span", {className: "grow"}));
+    if (asked) kids.push(pill("s-sync", "Refresh requested"));
+    else kids.push(el("button", {type: "button", id: "refresh-" + src, textContent: "Refresh", disabled: !canWrite, title: "Claude refreshes this tab at its next sync", onclick: () => requestRefresh(src)}));
+    if (asked) kids.push(el("div", {style: "flex-basis:100%", textContent: "Claude refreshes it at the next sync: the start of a session, “update the dashboard”, or the scheduled filing."}));
+  }
+  bar.replaceChildren(...kids); bar.hidden = false;
+}
+
+// ---- Home: Today, This week, and Recent activity ----
+const HOME_VIEWS = [["today", "Today"], ["week", "This week"], ["activity", "Recent activity"]];
+const RECENT_SHOWN = 3, RECENT_MAX = 10; // per kind of input: a snapshot, not an archive; the Project Brain keeps the history
+const longDate = ymd => { const d = new Date(String(ymd) + "T12:00:00"); return isNaN(d) ? String(ymd || "") : d.toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"}); };
+const shortDate = v => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? v + "T12:00:00" : v); return isNaN(d) ? String(v || "") : d.toLocaleDateString([], {month: "short", day: "numeric"}); };
+const recentOf = info => info.recent && info.recent.length ? info.recent : (info.processed || []).map(p => ({...p, at: p.at || info.at}));
+// Group by kind (Meeting, Email, Document, ...), newest kind first, at most RECENT_MAX of each.
+function recentByKind(info){
+  const groups = new Map();
+  recentOf(info).forEach(p => { const k = p.kind || "Other"; if (!groups.has(k)) groups.set(k, []); if (groups.get(k).length < RECENT_MAX) groups.get(k).push(p); });
+  return [...groups.entries()];
+}
+const plural = k => /s$/i.test(k) ? k : k === "Other" ? "Other inputs" : k + "s";
+function renderHome(info){
+  const firstDay = !!info.firstWorkday;
+  const view = homeView || (firstDay ? "week" : "today");
+  const out = [];
+  const sw = el("div", {className: "views", role: "group"}); sw.setAttribute("aria-label", "Home view");
+  HOME_VIEWS.forEach(([k, l]) => { const b = el("button", {type: "button", id: "home-" + k, textContent: l}); b.setAttribute("aria-pressed", String(view === k)); b.onclick = () => { homeView = k; render(); }; sw.append(b); });
+  const frame = view === "week" ? (info.weekOf ? "Week of " + longDate(info.weekOf).replace(/^\w+, /, "") : "This week")
+    : view === "activity" ? `Latest ${RECENT_MAX} of each kind` : (info.date ? longDate(info.date) : "Today");
+  const upd = (info.updated || {})[view];
+  // Home gathers every source, so only Claude can refresh it: the button asks for a refresh at the next sync.
+  const asked = data.refresh.find(r => r.id === "home");
+  const refresh = asked ? el("span", {className: "asked", title: "Claude refreshes Home at the next sync: the start of a session, \u201cupdate the dashboard\u201d, or the scheduled filing."}, [pill("s-sync", "Refresh requested")])
+    : el("button", {type: "button", id: "refresh-home", textContent: "Refresh", disabled: !canWrite, title: "Claude refreshes Home at its next sync", onclick: () => requestRefresh("home")});
+  out.push(el("div", {className: "homehead"}, [el("div", {}, [sw, el("div", {className: "frame", textContent: frame})]),
+    el("div", {className: "homeact"}, [refresh, el("div", {className: "updated"}, ["Last updated", el("b", {textContent: upd ? when(upd) : "Not yet"})])])]));
+  if (view === "today" && info.date && info.date !== today()) out.push(el("div", {className: "notice", textContent: `This shows ${longDate(info.date)}. Ask Claude to refresh the dashboard for today.`}));
+  out.push(...renderPending(TOP[0]));
+  if (view === "activity") {
+    const groups = recentByKind(info);
+    out.push(el("h2", {textContent: "Recently processed"}));
+    out.push(groups.length ? el("div", {className: "home"}, [el("div", {className: "sections"}, groups.map(([k, items]) => recentCard(k, items)))])
+      : el("p", {className: "empty", textContent: "Files Claude processes show up here, by kind."}));
+    return out;
+  }
+  const secs = data.home.filter(s => (s.view || "today") === view).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id)));
+  if (!secs.length) out.push(el("p", {className: "empty", textContent: view === "week" ? "This week's sections show up here once Claude refreshes the dashboard." : "Today's sections show up here once Claude refreshes the dashboard."}));
+  out.push(el("div", {className: "home"}, [el("div", {className: "sections"}, secs.map(homeSection))]));
+  return out;
+}
+// One card per kind of input Claude processed (meetings, emails, documents), newest first: three, and up to seven more on request.
+function recentCard(kind, all){
+  const key = "recent-more-" + kind, more = openText.has(key), shown = more ? all : all.slice(0, RECENT_SHOWN);
+  const kids = [el("h3", {}, [el("span", {textContent: plural(kind)}), el("span", {className: "stat", textContent: String(all.length)})]),
+    el("ul", {className: "lines"}, shown.map(p => el("li", {}, [el("span", {className: "when", textContent: shortDate(p.at)}),
+      el("span", {className: "txt"}, [p.link && safeHref(p.link) ? link(p.link, p.title || p.file) : el("span", {textContent: p.title || p.file})]),
+      p.note ? el("span", {className: "sub", textContent: p.note}) : null])))];
+  if (all.length > RECENT_SHOWN) kids.push(el("button", {className: "more", type: "button", id: "more-" + kind.toLowerCase().replace(/[^a-z0-9]+/g, "-"), textContent: more ? "Show less" : `Show ${all.length - RECENT_SHOWN} more`,
+    onclick: () => { more ? openText.delete(key) : openText.add(key); render(); }}));
+  return el("section", {className: "sec"}, kids);
+}
+function homeSection(s){
+  const kids = [el("h3", {}, [el("span", {textContent: s.title || s.id}), s.stat ? el("span", {className: "stat", textContent: s.stat}) : null])];
+  if (s.warning) kids.push(el("div", {className: "warnnote", textContent: s.warning}));
+  if (s.summary) kids.push(el("p", {className: "rsum"}, richText(s.summary, s.refs)));
+  if ((s.points || []).length) {
+    const groups = []; s.points.forEach(p => { const g = typeof p === "string" ? "" : (p.group || ""), t = typeof p === "string" ? p : p.text; const last = groups[groups.length - 1]; if (last && last.g === g) last.items.push(t); else groups.push({g, items: [t]}); });
+    groups.forEach(({g, items}) => { if (g) kids.push(el("h4", {textContent: g})); kids.push(el("ul", {className: "points"}, items.map(t => el("li", {}, richText(t, s.refs))))); });
+  }
+  const items = s.items || [];
+  if (items.length) {
+    const max = 6, shown = openText.has("sec-" + s.id) ? items : items.slice(0, max);
+    let lastGroup = null; const lis = [];
+    shown.forEach(it => {
+      if (it.group && it.group !== lastGroup) { lastGroup = it.group; lis.push(el("li", {className: "grouphead", style: "display:block"}, el("h4", {textContent: it.group}))); }
+      const text = it.link && safeHref(it.link) ? link(it.link, it.text) : el("span", {}, richText(it.text, s.refs));
+      lis.push(el("li", {}, [el("span", {className: "when " + (it.tone || ""), textContent: it.when || ""}),
+        el("span", {className: "txt"}, [it.ref ? el("span", {className: "mono", textContent: it.ref + " "}) : null, text]),
+        it.meta ? el("span", {className: "sub", textContent: it.meta}) : null]));
+    });
+    kids.push(el("ul", {className: "lines"}, lis));
+    if (items.length > max) kids.push(el("button", {className: "more", type: "button", textContent: openText.has("sec-" + s.id) ? "Show less" : `and ${items.length - max} more`, onclick: () => { openText.has("sec-" + s.id) ? openText.delete("sec-" + s.id) : openText.add("sec-" + s.id); render(); }}));
+  }
+  if (s.table && (s.table.rows || []).length) {
+    kids.push(el("table", {className: "mini"}, [el("thead", {}, el("tr", {}, s.table.cols.map(c => el("th", {textContent: c})))),
+      el("tbody", {}, s.table.rows.map(r => el("tr", {}, r.map(c => el("td", {textContent: c ?? ""})))))]));
+  }
+  if (s.copy && s.copy.text) {
+    const ta = el("textarea", {readOnly: true, value: s.copy.text, id: "copy-" + s.id}); ta.setAttribute("aria-label", s.copy.label || "Text to copy");
+    const det = el("details", {className: "detail copybox", open: openText.has("copy-" + s.id)}, [el("summary", {textContent: s.copy.label || "Copy"}), ta,
+      el("button", {type: "button", textContent: "Copy", onclick: async e => { try { await navigator.clipboard.writeText(s.copy.text); e.target.textContent = "Copied"; } catch (err) { ta.select(); } }})]);
+    det.ontoggle = () => det.open ? openText.add("copy-" + s.id) : openText.delete("copy-" + s.id);
+    kids.push(det);
+  }
+  if (s.note) kids.push(el("p", {className: "fbhint", textContent: s.note}));
+  if (!items.length && !s.summary && !(s.points || []).length && !s.table && !s.note && !s.warning) kids.push(el("p", {className: "fbhint", textContent: "Nothing here today."}));
+  if ((s.sources || []).length) kids.push(el("div", {className: "secsrc"}, ["Sources: ", ...s.sources.flatMap((x, i) => [i ? ", " : null, x.link ? link(x.link, x.label) : x.label].filter(Boolean))]));
+  const wide = (s.table && (s.table.rows || []).length) || items.length > 6;
+  return el("section", {className: "sec" + (wide ? " wide" : "")}, kids);
+}
+
+// ---- Pending: Lucy's proposals for this tab, undecided first; decided ones fold until Claude files them ----
+function renderPending(t){
+  const all = pendingFor(t); if (!all.length) return [];
+  const v = VIEWS.review, open = sortFor(v, all.filter(v.attention)), done = sortFor(v, all.filter(d => !v.attention(d)));
+  // Closed by default: the tab is for a glance at the record; the PM opens Pending when they're ready to decide.
+  const key = "pending-" + t.key;
+  const summary = el("summary", {}, [el("span", {textContent: "Pending"}), el("span", {className: "count" + (open.length ? " hot" : " zero"), textContent: open.length}),
+    el("span", {className: "hint", textContent: open.length ? `${open.length === 1 ? "proposal" : "proposals"} from Lucy to decide` : "decided, waiting to be filed"})]);
+  const kids = [
+    el("p", {className: "lead", textContent: t.key === "home"
+      ? "Changes Lucy proposes that don't belong to another tab (the dossier, the work breakdown, notes on the transcript). Approve, approve with a change, or drop each one."
+      : "Changes Lucy proposes to this record from what she processed. Approve, approve with a change, or drop each one; Claude files them at the next sync."})];
+  if (open.length) kids.push(list(open, v));
+  if (done.length) {
+    const dkey = "pending-done-" + t.key, box = el("details", {className: "closed", id: dkey, open: openText.has(dkey)}, [el("summary", {textContent: `Decided, not filed yet (${done.length})`}), list(done, v, true)]);
+    box.ontoggle = () => box.open ? openText.add(dkey) : openText.delete(dkey);
+    kids.push(box);
+  }
+  const det = el("details", {className: "pending", id: key, open: openText.has(key)}, [summary, el("div", {className: "pendin"}, kids)]);
+  det.ontoggle = () => det.open ? openText.add(key) : openText.delete(key);
+  return [det];
+}
+
+// ---- People: the directory as one list by last name, narrowed by organization, with each person's RACI letters ----
+const lastName = p => String(p.sortName || String(p.name || p.id).trim().split(/\s+/).pop()).toLowerCase();
+function renderPeople(info){
+  const out = [el("p", {className: "lead", textContent: "Who's on the project. Open a card for contacts, what they own, and where they sit in the RACI."})];
+  const raciLink = info.links && info.links.raci;
+  const orgs = [...new Set(data.people.map(p => p.org).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const orgSel = el("select", {id: "people-org"}); orgSel.setAttribute("aria-label", "Organization");
+  [["", "All organizations"], ...orgs.map(o => [o, o])].forEach(([v, l]) => orgSel.append(el("option", {value: v, textContent: l, selected: (drafts["people-org"] || "") === v})));
+  orgSel.onchange = () => { drafts["people-org"] = orgSel.value; render(); };
+  const tools = [searchBox("people-q", "Find a person or role"), orgSel];
+  if (raciLink) tools.push(link(raciLink, "Open the RACI matrix"));
+  out.push(el("div", {className: "search"}, tools));
+  const q = (drafts["people-q"] || "").toLowerCase(), org = drafts["people-org"] || "";
+  const people = data.people.filter(p => (!org || p.org === org) && (!q || [p.name, p.role, p.about, p.org, p.unit, p.title, ...(p.owns || [])].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || lastName(a).localeCompare(lastName(b)) || String(a.name).localeCompare(String(b.name)));
+  if (!people.length) { out.push(el("ol", {className: "deck"}, [el("li", {className: "empty", textContent: q || org ? "Nobody matches." : "The people directory shows up here once Claude refreshes the dashboard."})])); return out; }
+  out.push(el("ol", {className: "deck"}, people.map(p => {
+    const facts = [["Organization", p.unit && p.unit !== p.org ? p.unit : null], ["Role", p.about], ["Title", p.title], ["Time zone", p.tz],
+      ["Email", p.email ? link("mailto:" + p.email, p.email) : null], ["Slack", p.slack],
+      ["Owns", (p.owns || []).length ? el("ul", {className: "points"}, p.owns.map(o => el("li", {textContent: o}))) : null]].filter(x => x[1]);
+    // RACI, stacked by letter (Accountable, Responsible, Consulted, Informed): each letter once, with what it covers under it.
+    const RACI_NAME = {A: "Accountable", R: "Responsible", C: "Consulted", I: "Informed"};
+    const raciRow = r => [r.responsibility || r.area, HAS_SCOPES && r.scope && r.scope !== "all" ? `(${SCOPES[r.scope] || r.scope})` : ""].filter(Boolean).join(" ");
+    const raci = (p.raci || []).length ? el("div", {className: "raci"}, [el("h4", {textContent: "RACI"}), ...["A", "R", "C", "I"].filter(L => p.raci.some(r => r.letter === L)).map(L =>
+      el("div", {className: "raciset"}, [el("div", {className: "racihead"}, [el("b", {className: "l l-" + L, textContent: L}), el("span", {textContent: RACI_NAME[L]})]),
+        el("ul", {className: "points"}, [...new Set(p.raci.filter(r => r.letter === L).map(raciRow))].map(t => el("li", {textContent: t})))]))]) : null;
+    const who = el("div", {className: "who"}, [el("h3", {}, [p.name, p.org ? ", " : null, p.org ? el("em", {textContent: p.org}) : null]), p.role ? el("small", {textContent: p.role, title: p.about || p.role}) : null]);
+    return el("li", {}, [rcard("person-" + p.id, [who,
+      p.status && p.status !== "active" ? el("span", {className: "tags"}, [pill("s-na", p.status)]) : null].filter(Boolean),
+      [facts.length ? el("dl", {className: "facts"}, facts.flatMap(([k, v]) => [el("dt", {textContent: k}), el("dd", {}, [v])])) : null, raci, feedbackPanel({key: "people", coll: "people", label: "People"}, p)].filter(Boolean))]);
+  })));
+  return out;
+}
+function rcard(key, face, inside){
+  const det = el("details", {className: "rcard", id: key, open: openText.has(key)}, [el("summary", {}, face), el("div", {className: "inside"}, inside)]);
+  det.ontoggle = () => det.open ? openText.add(key) : openText.delete(key);
+  return det;
+}
+function searchBox(id, placeholder){
+  const s = el("input", {id, type: "search", value: drafts[id] || "", placeholder}); s.setAttribute("aria-label", placeholder);
+  s.oninput = () => { drafts[id] = s.value; render(); };
+  return s;
+}
+
+// ---- Record tabs ----
+function renderViews(t, info){
+  const views = viewsOf(t);
+  let v = VIEWS[viewOf[t.key]] || views[0];
+  if (!views.includes(v)) v = views[0];
+  const kids = [];
+  if (views.length > 1) {
+    const sw = el("div", {className: "views", role: "group"}); sw.setAttribute("aria-label", t.label);
+    views.forEach(x => { const n = rowsOf(x).filter(scopeOk(x)).filter(x.attention).length;
+      const b = el("button", {type: "button", id: "view-" + x.key}, [x.label, el("span", {className: "count" + (n ? " hot" : " zero"), textContent: n})]);
+      b.setAttribute("aria-pressed", String(x === v)); b.onclick = () => { viewOf[t.key] = x.key; render(); }; sw.append(b); });
+    kids.push(sw);
+  }
+  kids.push(el("p", {className: "lead", textContent: isLive(v) ? liveLead(v) : v.lead}));
+  if (v.key === "glossary") kids.push(el("div", {className: "search"}, [searchBox("gloss-q", "Find a term")]));
+  if (qf[v.key]) { const qfl = qFilters(v, rowsOf(v).filter(scopeOk(v)).filter(v.attention)); if (qfl) kids.push(qfl); }
+  const sheets = info.sheets && info.sheets[v.coll];
+  if (sheets && sheets.length && !isLive(v)) kids.push(el("div", {className: "sheets"}, ["These live in Google Sheets: ", ...sheets.flatMap((x, i) => [i ? ", " : null, link(x.url, x.title)].filter(Boolean)), "."]));
+  let all = rowsOf(v).filter(scopeOk(v)).filter(d => qMatch(v, d));
+  if (v.key === "glossary") { const q = (drafts["gloss-q"] || "").toLowerCase(); all = all.filter(d => !q || [d.term, d.expands, d.aka, d.means].join(" ").toLowerCase().includes(q)); }
+  const open = sortFor(v, all.filter(v.attention)), closed = sortFor(v, all.filter(d => !v.attention(d)));
+  if (v.coll === "checklist" && HAS_SCOPES && scopeF === "any" && open.length) {
+    [...new Set(open.map(d => d.scope || "all"))].forEach(g => { kids.push(el("h2", {textContent: SCOPES[g] || g})); kids.push(list(open.filter(d => (d.scope || "all") === g), v)); });
+  } else kids.push(list(open, v));
+  if (closed.length) {
+    const key = "closed-" + v.key, box = el("details", {className: "closed", id: key, open: openText.has(key)}, [el("summary", {textContent: `${v.closedLabel} (${closed.length})`}), list(closed, v, true)]);
+    box.ontoggle = () => box.open ? openText.add(key) : openText.delete(key);
+    kids.push(box);
+  }
+  const add = isLive(v) ? null : addForm(v); if (add) kids.push(add);
+  return kids;
+}
+function liveLead(v){ return v.live === "tasks" ? "Your open tasks in Todoist for this project. Change them in Todoist; press Refresh to see the change here." : "Read from the Google Sheets that hold this record. Change rows in the Sheet; press Refresh to see the change here."; }
+
+function qFilters(v, open){
+  const f = qf[v.key];
+  const pick = (label, key, opts, of) => {
+    const s = el("select", {id: `qf-${v.key}-${key}`}); s.setAttribute("aria-label", "Filter by " + label.toLowerCase());
+    [["any", "Any " + label.toLowerCase()], ...Object.entries(opts)].forEach(([val, l]) => {
+      const n = val === "any" ? open.length : open.filter(d => of(d) === val).length;
+      s.append(el("option", {value: val, textContent: `${l} (${n})`, selected: f[key] === val}));
+    });
+    s.onchange = () => { f[key] = s.value; render(); };
+    return el("label", {className: "fsel"}, [el("span", {className: "lbl", textContent: label}), s]);
+  };
+  // A filter shows only when the record holds that field and it splits the list: a Sheet with no priority column gets no Priority filter.
+  const has = (field, of) => new Set(open.filter(d => d[field] != null && d[field] !== "").map(of)).size > 1;
+  const pickers = [["Kind", "kind", Q_KINDS[v.key], kindOf, "about"], ["Priority", "pri", Q_PRI_LABEL, priOf, "priority"]]
+    .filter(([, key, , of, field]) => has(field, of) || (f[key] = "any", false)).map(([l, key, opts, of]) => pick(l, key, opts, of));
+  return pickers.length ? el("div", {className: "qfilters"}, pickers) : null;
+}
+
+function summaryText(d){ return d.name || d.title || d.term || d.item || d.question || d.summary || d.task || d.risk || d.decision || ""; }
+function sortFor(v, rows){
+  const byId = (a, b) => String(a.id).localeCompare(String(b.id), undefined, {numeric: true});
+  if (v.coll === "tasks") return rows.sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || byId(a, b));
+  if (v.coll === "questions") return rows.sort((a, b) => Q_PRI.indexOf(priOf(a)) - Q_PRI.indexOf(priOf(b)) || (a.neededBy || "9999").localeCompare(b.neededBy || "9999") || byId(a, b));
+  if (v.coll === "risks") return rows.sort((a, b) => RISK_SEV.indexOf(a.severity || "TBD") - RISK_SEV.indexOf(b.severity || "TBD") || byId(a, b));
+  if (v.coll === "checklist") return rows.sort((a, b) => String(a.scope).localeCompare(String(b.scope)) || (a.row || 0) - (b.row || 0));
+  if (v.coll === "glossary") return rows.sort((a, b) => String(a.term || a.id).localeCompare(String(b.term || b.id), undefined, {sensitivity: "base"}));
+  if (v.coll === "decisions") return rows.sort((a, b) => DEC_ST.indexOf(a.status) - DEC_ST.indexOf(b.status) || byId(a, b));
+  return rows.sort(byId);
+}
+function list(items, v, closed){
+  if (!items.length) return el("ol", {className: "items"}, [el("li", {className: "empty", textContent: emptyText(v)})]);
+  if (v.key === "glossary" || v.key === "agents") return el("ol", {className: "deck"}, items.map(d => el("li", {}, [v.key === "glossary" ? glossCard(v, d) : agentCard(v, d, closed)])));
+  return el("ol", {className: "items"}, items.map(d => card(v, d, closed)));
+}
+function emptyText(v){
+  if (isLive(v) && !liveDoc(v.live)) return v.live === "tasks" ? "Press Refresh to read your tasks from Todoist." : "Press Refresh to read this record from its Google Sheets.";
+  return {review: "No proposals waiting. Lucy's next batch shows up here after she processes a file or transcript.",
+    questions: "No open questions for you.", product: "No open questions for others.", mine: "Nothing on your plate here.",
+    risks: "No open risks.", decisions: "No pending decisions.", checklist: "Every checklist row is done or not applicable.",
+    glossary: (drafts["gloss-q"] ? "No term matches." : "No terms yet."), agents: "No proposals for the agents right now."}[v.key];
+}
+// Long text reads as a summary and a description: the first sentence leads, the rest folds under "More".
+function splitLead(text){
+  const str = String(text ?? "").trim();
+  if (str.length < 160) return [str, ""];
+  const m = str.match(/^[\s\S]{20,220}?[.?!](?=\s+[A-Z("\u201c])/);
+  return m ? [m[0], str.slice(m[0].length).trim()] : [str, ""];
+}
+function longText(id, text, refs){
+  const [lead, rest] = splitLead(text);
+  const p = el("div", {className: "title"}, richText(lead, refs));
+  return rest ? [p, fold("txt-" + id, "More", prose(rest, refs))] : [p];
+}
+// Prose for folds: paragraphs and "- " lists keep their shape, a leading "**Label:**" becomes a bold label, and record IDs get tooltips.
+function prose(text, refs){
+  const box = el("div", {className: "prose"});
+  String(text ?? "").replace(/\r/g, "").split(/\n\s*\n/).forEach(par => {
+    // Runs of "- " lines become a list; the other lines join into a paragraph.
+    const runs = [];
+    par.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => { const li = /^[-*\u2022] /.test(l), last = runs[runs.length - 1]; if (last && last.li === li) last.lines.push(l); else runs.push({li, lines: [l]}); });
+    runs.forEach(({li, lines}) => {
+      if (li) { box.append(el("ul", {className: "points"}, lines.map(l => el("li", {}, richText(l.replace(/^[-*\u2022] /, "").replace(/\*\*/g, ""), refs))))); return; }
+      const joined = lines.join(" "), m = joined.match(/^\*\*([^*]{1,40}?):?\*\*:?\s*/);
+      box.append(el("p", {}, m ? [el("b", {textContent: m[1].replace(/:$/, "") + ": "}), ...richText(joined.slice(m[0].length).replace(/\*\*/g, ""), refs)] : richText(joined.replace(/\*\*/g, ""), refs)));
+    });
+  });
+  return box;
+}
+const canEdit = d => canWrite && !d._live && !d.shared;
+function selectFor(id, label, options, value, onchange, labels, d){
+  const s = el("select", {id, disabled: d ? !canEdit(d) : !canWrite}); s.setAttribute("aria-label", label);
+  options.forEach(o => s.append(el("option", {value: o, textContent: (labels && labels[o]) || o, selected: o === value})));
+  if (!options.includes(value) && value) s.prepend(el("option", {value, textContent: value, selected: true}));
+  s.onchange = () => onchange(s.value); return s;
+}
+function textSave(id, label, value, field, d, v, opts = {}){
+  const tag = opts.area ? "textarea" : "input";
+  const inp = el(tag, {id, value: drafts[id] ?? value ?? "", placeholder: opts.placeholder || "", disabled: !canEdit(d), className: opts.area ? "" : "grow"});
+  if (!opts.area) inp.type = "text";
+  inp.setAttribute("aria-label", label);
+  inp.oninput = () => { drafts[id] = inp.value; };
+  const commit = () => { const val = inp.value.trim(); if (val === (d[field] ?? "")) { delete drafts[id]; return; } save(v, d, {[field]: val}, () => delete drafts[id]); };
+  if (!opts.area) inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); commit(); } };
+  inp.onblur = () => { if (!opts.area) commit(); };
+  return opts.area ? [inp, el("button", {type: "button", textContent: opts.button || "Save", disabled: !canEdit(d), onclick: commit})] : [inp];
+}
+
+// ---- Record references: IDs like T-012 or Q-004 get a tooltip ----
+const REF_RE = /\b([A-Z]{1,3}-\d{2,4})\b/g;
+const REF_COLL = {T: "tasks", Q: "questions", R: "risks", D: "decisions", AP: "agents"};
+function refLabel(rid, refs){
+  if (refs && refs[rid]) return refs[rid];
+  const coll = REF_COLL[rid.split("-")[0]], liveRows = coll && ((data.live.find(d => d.id === coll) || {}).rows || []);
+  const hit = coll && ((data[coll] || []).find(x => x.id === rid) || liveRows.find(x => x.id === rid));
+  const info = data.meta.find(d => d.id === "info") || {};
+  const txt = (hit && (hit.summary || hit.task || hit.question || hit.risk || hit.decision || hit.title)) || (info.refs || {})[rid];
+  return txt ? (txt.length > 220 ? txt.slice(0, 217) + "…" : txt) : "";
+}
+function richText(text, refs){
+  const out = [], str = String(text ?? ""); let last = 0;
+  for (const m of str.matchAll(REF_RE)) {
+    if (m.index > last) out.push(str.slice(last, m.index));
+    const label = refLabel(m[1], refs);
+    const n = el("span", {className: "ref" + (label ? "" : " unknown"), textContent: m[1]});
+    if (label) { n.dataset.tip = label; n.tabIndex = 0; n.setAttribute("aria-label", `${m[1]}: ${label}`); }
+    out.push(n); last = m.index + m[0].length;
+  }
+  if (last < str.length) out.push(str.slice(last));
+  return out;
+}
+const tip = el("div", {id: "tip", role: "tooltip", hidden: true}); document.body.append(tip);
+function showTip(n){
+  tip.replaceChildren(el("b", {textContent: n.textContent}), n.dataset.tip); tip.hidden = false;
+  const r = n.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.max(16, Math.min(r.left, innerWidth - 16 - w));
+  const y = r.bottom + 6 + h > innerHeight - 8 ? r.top - 6 - h : r.bottom + 6;
+  tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px"; n.setAttribute("aria-describedby", "tip");
+}
+function hideTip(){ tip.hidden = true; document.querySelectorAll("[aria-describedby=tip]").forEach(n => n.removeAttribute("aria-describedby")); }
+const refAt = e => e.target.closest && e.target.closest(".ref[data-tip]");
+document.addEventListener("mouseover", e => { const n = refAt(e); n ? showTip(n) : hideTip(); });
+document.addEventListener("focusin", e => { const n = refAt(e); n ? showTip(n) : hideTip(); });
+document.addEventListener("focusout", hideTip);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+addEventListener("scroll", hideTip, {passive: true});
+
+// ---- Feedback: every card has one, with choices that fit the record ----
+const FB_LABEL = {answer: "Answer the question", fix: "Fix this", archive: "Archive", teach: "Teach the agent", lobot: "Report to Lobot"};
+const FB_KINDS = {
+  review: {teach: "What Lucy should do differently next time"},
+  questions: {answer: "Your answer. Claude writes it to the Sheet and updates the status.", fix: "What to change in this question", archive: "Close it: why it's no longer needed", teach: "What Lucy should do differently", lobot: "What Lobot should change for every project"},
+  tasks: {fix: "What to change in this task", archive: "Drop it: why", teach: "What Lucy should do differently", lobot: "What Lobot should change for every project"},
+  checklist: {fix: "What to change in this row"},
+  risks: {fix: "What to change in this risk", archive: "Close it: why", teach: "What Lucy should do differently", lobot: "What Lobot should change for every project"},
+  decisions: {fix: "What to change in this entry", archive: "Deprecate it: why", teach: "What Lucy should do differently", lobot: "What Lobot should change for every project"},
+  glossary: {teach: "What Lucy should know about this term", lobot: "What to change in this shared term"},
+  people: {fix: "What's wrong or missing", archive: "Mark as former: since when", teach: "What Lucy should know about this person"},
+  agents: {lobot: "What to add before it goes to Lobot"},
+};
+function feedbackPanel(v, d){
+  const kinds = Object.entries(FB_KINDS[v.coll] || {}).filter(([k]) => !(d.shared && k !== "lobot" && k !== "teach") && !(k === "answer" && (!d._live || d.status === "answered")));
+  if (!kinds.length || !canWrite) return null;
+  const key = "fb-" + v.coll + "-" + d.id, sent = data.feedback.filter(f => f.coll === v.coll && f.itemId === d.id);
+  const kindKey = key + "-kind", chosen = drafts[kindKey] || kinds[0][0];
+  const btns = kinds.map(([k]) => { const b = el("button", {type: "button", id: `${key}-${k}`, textContent: FB_LABEL[k]}); b.setAttribute("aria-pressed", String(chosen === k)); b.onclick = () => { drafts[kindKey] = k; render(); }; return b; });
+  const ta = el("textarea", {id: key + "-text", value: drafts[key + "-text"] || "", placeholder: (FB_KINDS[v.coll] || {})[chosen] || ""});
+  ta.setAttribute("aria-label", `Feedback on ${d.id}`); ta.oninput = () => { drafts[key + "-text"] = ta.value; };
+  const partKey = key + "-partial";
+  const partial = el("input", {type: "checkbox", id: partKey, checked: !!drafts[partKey]}); partial.onchange = () => { drafts[partKey] = partial.checked; };
+  const send = el("button", {type: "button", className: "primary", textContent: chosen === "answer" ? "Save answer" : "Leave feedback", onclick: async () => {
+    const text = ta.value.trim(); if (!text) { ta.focus(); notice(chosen === "answer" ? "Type your answer first." : "Say what you'd like changed first."); return; }
+    const extra = chosen === "answer" ? {partial: !!partial.checked} : {};
+    try { await db.collection("feedback").add({tab: current, coll: v.coll, itemId: d.id, item: summaryText(d).slice(0, 160), kind: chosen, text, ...extra, at: new Date().toISOString(), synced: null});
+      delete drafts[key + "-text"]; delete drafts[partKey]; notice(""); }
+    catch (e) { notice("That feedback wasn't saved. You may only have view access to this page."); }
+  }});
+  const det = el("details", {className: "fb", id: key, open: openText.has(key)}, [el("summary", {textContent: (kinds.some(([k]) => k === "answer") ? "Answer or feedback" : "Feedback") + (sent.length ? ` (${sent.length} waiting)` : "")}),
+    el("div", {className: "fbin"}, [(() => { const g = el("div", {className: "fbkinds", role: "group"}, btns); g.setAttribute("aria-label", "Kind of feedback"); return g; })(), ta,
+      chosen === "answer" ? el("label", {className: "fbpart"}, [partial, " Partial answer: keep the question open"]) : null,
+      chosen === "answer" ? el("p", {className: "fbhint", textContent: "Saved here first. Claude writes it to the Answer column at the next sync and marks the question Answered, or Partly answered."}) : null,
+      chosen === "lobot" ? el("p", {className: "fbhint", textContent: "Claude drafts an issue for Lobot from this and shows you the exact text before anything is posted."}) : null,
+      chosen === "teach" ? el("p", {className: "fbhint", textContent: "Goes into the agent's corrections for this project. If it would help every project, it also shows up on the Agents tab."}) : null,
+      el("div", {className: "controls"}, [send]),
+      ...sent.map(f => el("div", {className: "fbsent"}, [`${f.kind === "answer" ? (f.partial ? "Partial answer" : "Answer") : FB_LABEL[f.kind] || f.kind}: ${f.text} (waiting to be filed) `,
+        el("button", {type: "button", className: "linkish", textContent: "Withdraw", onclick: async () => { try { await db.collection("feedback").doc(f.id).delete(); notice(""); } catch (e) { notice("Couldn't withdraw that. Ask Claude to drop it instead."); } }})]))])]);
+  det.ontoggle = () => det.open ? openText.add(key) : openText.delete(key);
+  return det;
+}
+
+// ---- Cards ----
+const kv = (label, value) => value == null || value === "" ? null : el("div", {className: "kv"}, [el("span", {className: "k", textContent: label}), el("span", {className: "v"}, [].concat(value))]);
+const scopeName = d => SCOPES[d.scope || "all"] || d.scope;
+const footnote = lines => { const ls = lines.filter(Boolean); return ls.length ? el("div", {className: "fn"}, ls) : null; };
+const fnLine = (text, title) => { const n = el("div", {textContent: text}); if (title) n.title = title; return n; };
+function sourceTitle(path){ const info = data.meta.find(d => d.id === "info") || {}, hit = [...(info.recent || []), ...(info.processed || [])].find(p => p.file === path); return hit ? hit.title : path; }
+
+// ---- Cards: built to be scanned ----
+// Every record card has the same four layers, so a long list reads at a glance:
+//   Primary (always visible): a status dot, a short title, and chips for what needs attention (due, severity) and who's on it.
+//   Secondary (one line): a plain description, and for risks the next step.
+//   Detail (folded): the full text, the why, related records, and answer or feedback.
+//   Metadata (one small line): ID, site, kind, dates, and links.
+// Actions that are the point of the card (deciding a proposal) stay visible; editing fields sits in a row under the folds.
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function isoOf(v){ const s = String(v || "").trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : ""; }
+function qDate(v){ const iso = isoOf(v); if (!iso) return String(v || ""); const [y, mo, da] = iso.split("-").map(Number);
+  return `${MONTHS[mo - 1]} ${da}` + (y !== new Date().getFullYear() ? `, ${y}` : ""); }
+function daysUntil(v){ const iso = isoOf(v); if (!iso) return null; const [y, m, d] = iso.split("-").map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, d) - t) / 86400000); }
+const summaryOf = id => (((data.meta.find(d => d.id === "summaries") || {}).items) || {})[id] || null;
+const cap = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).replace(/-/g, " ") : "";
+// A title from long text: its first clause or sentence, without a "For someone:" lead-in, cut at a word if it runs on.
+function shortTitle(text){
+  const q = String(text || "").replace(/^For [^:]{2,60}:\s*/, "").trim();
+  if (q.length <= 90) return q;
+  const m = q.match(/^[\s\S]{15,90}?[?.;:](?=\s|$)/);
+  return m ? m[0].replace(/[;:]$/, "") : q.slice(0, 88).replace(/\s+\S*$/, "") + "…";
+}
+// The written title wins; then the record's label in refs; then a cut of its own text.
+function titleOf(d, text){
+  const s = summaryOf(d.id); if (s && s.title) return s.title;
+  const info = data.meta.find(x => x.id === "info") || {}; if ((info.refs || {})[d.id]) return info.refs[d.id];
+  return shortTitle(text);
+}
+// The first plain sentence of a description, after a leading "**Why:**" label.
+function leadLine(text){
+  const t = String(text || "").replace(/\r/g, "").replace(/^\s*\*\*[^*]{1,30}\*\*:?\s*/, "").split(/\n/)[0].replace(/\*\*/g, "").trim();
+  const m = t.match(/^[\s\S]{10,160}?[.?!](?=\s|$)/); return m ? m[0] : (t.length > 160 ? t.slice(0, 158).replace(/\s+\S*$/, "") + "…" : t);
+}
+const shortName = n => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : w[0]; };
+const initials = name => String(name).split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+function ownerChip(names, role){
+  const people = String(names || "").split(/\s*(?:,|;| and )\s*/).filter(Boolean); if (!people.length) return null;
+  const first = people[0], more = people.length - 1;
+  return el("span", {className: "who-chip", title: `${role || "Owner"}: ${people.join(", ")}`}, [el("span", {className: "av", textContent: initials(first)}), el("span", {textContent: shortName(first) + (more ? ` +${more}` : "")})]);
+}
+function dateChip(date, done, verb){
+  if (!date || done) return null;
+  const n = daysUntil(date); if (n == null) return pill("s-todo", `${verb || "Due"} ${date}`);
+  if (n < 0) return pill("s-crit", `Overdue · ${qDate(date)}`);
+  return pill(n <= 3 ? "s-prog" : "s-todo", n === 0 ? "Due today" : `${verb || "Due"} ${qDate(date)}`);
+}
+function dateEdge(date, done){ const n = daysUntil(date); return done || n == null ? "" : n < 0 ? "edge-crit" : n <= 3 ? "edge-warn" : ""; }
+// Status dots, one vocabulary for every record: open, waiting on someone, part done, done, and set aside.
+const DOT = {open: "Open", wait: "Waiting", half: "Part done", done: "Done", off: "Set aside"};
+function dotFor(status){
+  const s = String(status || "open").toLowerCase().replace(/\s+/g, "-");
+  const k = ["asked", "waiting", "monitoring", "in-progress", "pending"].includes(s) ? "wait" : s === "partly-answered" ? "half"
+    : ["answered", "approved", "done", "closed"].includes(s) ? "done" : ["dropped", "denied", "superseded", "deprecated", "not-applicable"].includes(s) ? "off" : "open";
+  return [k, cap(status) || DOT[k]];
+}
+// Related: records this one names, and records anywhere on the page that name it.
+const REL_ORDER = "QRDTW";
+function relatedTo(d, text){
+  const own = new Set(), back = new Set(), id = String(d.id), re = new RegExp(`\\b${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+  for (const m of String(text || "").matchAll(REF_RE)) if (m[1] !== id) own.add(m[1]);
+  const pools = [...data.live.flatMap(l => l.rows || []), ...data.tasks, ...data.review, ...data.decisions, ...data.risks, ...data.questions];
+  pools.forEach(r => { if (r.id && String(r.id) !== id && re.test(JSON.stringify(r))) back.add(String(r.id)); });
+  return [...new Set([...own, ...back])].filter(rid => /^[A-Z]{1,3}-\d/.test(rid))
+    .sort((a, b) => (REL_ORDER.indexOf(a[0]) + 1 || 9) - (REL_ORDER.indexOf(b[0]) + 1 || 9) || a.localeCompare(b, undefined, {numeric: true}))
+    .map(rid => ({rid, label: (summaryOf(rid) || {}).title || refLabel(rid, d.refs)}));
+}
+const relList = rel => el("ul", {className: "rel"}, rel.map(r => el("li", {}, [el("span", {className: "ref", textContent: r.rid}), el("span", {textContent: r.label || "Not loaded on this page"})])));
+// An answer or note that grew over time ("... 2026-12-04: ... 2026-12-07: ...") reads as a dated list.
+function answerBox(text, refs){
+  const parts = String(text).split(/\s+(?=\d{4}-\d{2}-\d{2}:\s)/).map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2) return el("div", {className: "answer"}, richText(text, refs));
+  return el("ul", {className: "answer alog"}, parts.map(p => { const m = p.match(/^(\d{4}-\d{2}-\d{2}):\s*/);
+    return el("li", {}, m ? [el("b", {textContent: qDate(m[1]) + " "}), ...richText(p.slice(m[0].length), refs)] : richText(p, refs)); }));
+}
+const detailBox = (...kids) => el("div", {className: "qdetail"}, kids.flat().filter(Boolean));
+const labeled = (label, node) => node ? [el("h4", {textContent: label}), node] : [];
+const srcLine = text => text ? el("p", {className: "qsrc", textContent: "From " + (sourceTitle(text) || text)}) : null;
+
+// The shared frame. o: {dot: [kind, label], title, chips, desc, lines, folds, relText, controls, after, meta, edge}
+function scanCard(v, d, closed, o){
+  const li = el("li", {className: "item scard" + (closed ? " dim" : "") + (o.edge && !closed ? " " + o.edge : "")});
+  const [dk, dl] = o.dot || dotFor(d.status);
+  const glyph = el("span", {className: "qst qst-" + dk, title: dl}); glyph.setAttribute("role", "img"); glyph.setAttribute("aria-label", dl);
+  const body = [el("div", {className: "qhead"}, [glyph, el("div", {className: "qtitle"}, richText(o.title, d.refs)), el("div", {className: "qchips"}, (o.chips || []).filter(Boolean))])];
+  if (o.desc) body.push(el("p", {className: "qdesc"}, richText(o.desc, d.refs)));
+  (o.lines || []).filter(Boolean).forEach(x => body.push(x));
+  const rel = o.relText != null ? relatedTo(d, o.relText) : [];
+  const folds = el("div", {className: "qfolds"}, [...(o.folds || []).filter(Boolean), rel.length ? fold(`rel-${v.key}-${d.id}`, `Related (${rel.length})`, relList(rel)) : null].filter(Boolean));
+  const fb = feedbackPanel(v, d); if (fb) folds.append(fb);
+  if (folds.childNodes.length) body.push(folds);
+  (o.after || []).filter(Boolean).forEach(x => body.push(x));
+  const ctl = (o.controls || []).filter(Boolean); if (ctl.length) body.push(el("div", {className: "controls"}, ctl));
+  const meta = [d.id && !d._todoist ? el("span", {className: "mono", textContent: d.id}) : null, HAS_SCOPES && !v.noScope ? el("span", {textContent: scopeName(d)}) : null,
+    ...(o.meta || []), isPending(v, d) ? pill("s-sync", d.synced ? "Not filed yet" : "New, not filed") : null].filter(Boolean);
+  if (meta.length) body.push(el("div", {className: "qmeta"}, meta.flatMap((x, i) => i ? [el("span", {className: "sep", textContent: "·"}), x] : [x])));
+  li.append(el("div", {className: "body"}, body));
+  return li;
+}
+const sel = (key, label, opts, val, d, v, field, labels) => el("label", {className: "ctl"}, [el("span", {textContent: label}), selectFor(`${key}-${d.id}`, `${label} for ${d.id}`, opts, val, x => save(v, d, {[field]: x}), labels, d)]);
+const sheetLink = d => d.link ? link(d.link, d._live ? "Sheet ↗" : "Ticket ↗") : null;
+
+function card(v, d, closed){
+  const k = v.key;
+  if (k === "questions" || k === "product") return qCard(v, d, closed);
+  if (k === "review") return proposalCard(v, d, closed);
+  if (k === "mine") return taskCard(v, d, closed);
+  if (k === "risks") return riskCard(v, d, closed);
+  if (k === "decisions") return decisionCard(v, d, closed);
+  if (k === "checklist") return checkCard(v, d, closed);
+  return scanCard(v, d, closed, {title: shortTitle(summaryText(d))});
+}
+
+// ---- Questions ----
+const pendingQ = (v, d) => data.feedback.some(f => f.coll === v.coll && f.itemId === d.id && f.kind === "answer");
+function qCard(v, d, closed){
+  const id = d.id, k = v.key, answered = d.status === "answered", ro = !canEdit(d), s = summaryOf(id);
+  const pendingAns = data.feedback.filter(f => f.coll === v.coll && f.itemId === id && f.kind === "answer").pop();
+  const isPm = !d.ask || d.ask === CONFIG.pm;
+  const after = [];
+  if (!d._live && (!answered || editing.has(id))) {
+    const ta = el("textarea", {id: "ans-" + id, value: drafts["ans-" + id] ?? d.answer ?? "", placeholder: "Your answer", disabled: ro});
+    ta.setAttribute("aria-label", `Answer for ${id}`); ta.oninput = () => { drafts["ans-" + id] = ta.value; };
+    const go = () => { const val = ta.value.trim(); if (!val) { ta.focus(); notice(`Type an answer for ${id} first.`); return; } save(v, d, {answer: val, status: "answered"}, () => { delete drafts["ans-" + id]; editing.delete(id); }); };
+    after.push(ta, el("div", {className: "controls"}, [el("button", {type: "button", className: "primary", id: "btn-" + id, textContent: answered ? "Save answer" : "Answer", disabled: ro, onclick: go}),
+      selectFor("pri-" + id, `Priority for ${id}`, Q_PRI, priOf(d), val => save(v, d, {priority: val}), Q_PRI_LABEL, d)]));
+  } else if (!d._live) after.push(el("div", {className: "controls"}, [el("button", {type: "button", id: "edit-" + id, textContent: "Edit answer", disabled: ro, onclick: () => { editing.add(id); render(); $("ans-" + id)?.focus(); }}),
+    el("button", {type: "button", id: "reopen-" + id, textContent: "Reopen", disabled: ro, onclick: () => save(v, d, {status: "open"})})]));
+  return scanCard(v, d, closed, {
+    title: titleOf(d, d.question),
+    chips: [pendingQ(v, d) ? pill("s-sync", "Answer not filed yet") : dateChip(d.neededBy, answered), isPm && k === "questions" ? null : ownerChip(d.ask, "Answers")],
+    desc: s && s.summary,
+    lines: [pendingAns ? el("div", {className: "qpending"}, [el("h4", {textContent: pendingAns.partial ? "Your partial answer, not filed yet" : "Your answer, not filed yet"}), el("div", {className: "answer"}, richText(pendingAns.text, d.refs))]) : null],
+    folds: [fold("q-" + id, d.answer && !answered ? "Question and answer so far" : answered ? "Question and answer" : "Full question",
+      detailBox(labeled("Question", prose(d.question, d.refs)), d.answer ? labeled(answered ? "Answer" : "Answered so far", answerBox(d.answer, d.refs)) : [], srcLine(d.source)))],
+    relText: `${d.question || ""} ${d.answer || ""}`,
+    after,
+    meta: [el("span", {textContent: Q_KINDS.questions[kindOf(d)] || Q_KINDS.product[kindOf(d)] || kindOf(d)}), d.raised ? el("span", {textContent: "Raised " + qDate(d.raised)}) : null, sheetLink(d)],
+    edge: answered ? "" : dateEdge(d.neededBy) || (d.priority === "high" ? "edge-crit" : ""),
+  });
+}
+
+// ---- Proposals: deciding is the point, so the decision stays on the card ----
+function proposalCard(v, d, closed){
+  const id = d.id, chosen = d.decision || "", ro = !canEdit(d);
+  const note = el("textarea", {id: "note-" + id, value: drafts["note-" + id] ?? d.note ?? "", placeholder: "What to change, or why (optional for approve and drop)", disabled: ro});
+  note.setAttribute("aria-label", `Note for ${id}`); note.oninput = () => { drafts["note-" + id] = note.value; };
+  const decide = val => { const n = note.value.trim(); if (val === "change" && !n) { note.focus(); notice(`Say what to change for this ${(d.kind || "proposal").toLowerCase()} first.`); return; } save(v, d, {decision: val, note: n}, () => delete drafts["note-" + id]); };
+  const btn = (val, label) => el("button", {type: "button", id: `dec-${val}-${id}`, className: chosen === val ? "chosen" : "", textContent: label, disabled: ro, onclick: () => decide(val)});
+  const points = d.points || [];
+  return scanCard(v, d, closed, {
+    dot: chosen ? (chosen === "drop" ? ["off", "Dropped"] : ["done", "Decided"]) : ["open", "Waiting for your decision"],
+    title: d.title || shortTitle(d.item),
+    chips: [pill("s-kind", d.kind || "Proposal"), chosen ? pill(chosen === "drop" ? "s-na" : "s-done", {approve: "Approved", change: "With change", drop: "Dropped"}[chosen] || chosen) : null],
+    desc: d.summary || (d.title ? null : leadLine(d.item)),
+    folds: [points.length ? fold("pts-" + id, `Changes (${points.length})`, el("ul", {className: "points"}, points.map(x => el("li", {}, richText(x, d.refs))))) : null,
+      d.item ? fold("full-" + id, "Full proposal", detailBox(prose(d.item, d.refs), srcLine(d.source))) : null],
+    relText: [d.item, ...points].join(" "),
+    after: [note, el("div", {className: "controls"}, [btn("approve", "Approve"), btn("change", "Approve with change"), btn("drop", "Drop"),
+      ...(chosen ? [el("button", {type: "button", textContent: "Undo", disabled: ro, onclick: () => save(v, d, {decision: "", note: ""})})] : [])])],
+    meta: [d.source ? el("span", {textContent: sourceTitle(d.source), title: d.source}) : null, d.ref ? el("span", {textContent: d.ref}) : null],
+  });
+}
+
+// ---- Tasks ----
+function taskCard(v, d, closed){
+  const id = d.id, done = d.status === "done" || d.status === "dropped", ro = !canEdit(d);
+  const ctl = [];
+  if (!d._live) {
+    const due = el("input", {id: "due-" + id, type: "date", value: d.due || "", disabled: ro}); due.setAttribute("aria-label", `Due date for ${id}`); due.onchange = () => save(v, d, {due: due.value});
+    ctl.push(sel("st", "Status", TASK_ST, d.status, d, v, "status"), el("label", {className: "ctl"}, [el("span", {textContent: "Due"}), due]));
+  }
+  return scanCard(v, {...d, _todoist: d._live}, closed, {
+    title: d.summary || shortTitle(d.task),
+    chips: [dateChip(d.due || d.deadline, done), d.priority === "high" ? pill("s-crit", "High") : null, d.owner && d.owner !== CONFIG.pm ? ownerChip(d.owner, "Owner") : null],
+    desc: d.description ? leadLine(d.description) : null,
+    folds: [d.description || (d.task && d.task.length > 90) ? fold("desc-" + id, "Details", detailBox(prose(d.description || d.task, d.refs), srcLine(d._live ? null : d.source))) : null],
+    relText: `${d.summary || d.task || ""} ${d.description || ""}`,
+    after: d._live ? [] : [el("div", {className: "controls"}, textSave("tnote-" + id, `Note for ${id}`, d.note, "note", d, v, {placeholder: "Note"}))],
+    controls: ctl,
+    meta: [d.labels && d.labels.length ? el("span", {textContent: d.labels.join(", ")}) : null, d.link ? link(d.link, d._live ? "Todoist ↗" : "Open ↗") : null],
+    edge: dateEdge(d.due || d.deadline, done),
+  });
+}
+
+// ---- Risks: severity and the next step are what a PM scans for ----
+const SEV_PILL = {High: "s-crit", Medium: "s-prog", Low: "s-todo", TBD: "s-na"};
+function riskCard(v, d, closed){
+  const id = d.id, sev = d.severity || "TBD", s = summaryOf(id);
+  return scanCard(v, d, closed, {
+    dot: dotFor(d.status === "Open" ? "open" : d.status),
+    title: titleOf(d, d.risk),
+    chips: [pill(SEV_PILL[sev] || "s-na", sev === "TBD" ? "Severity TBD" : sev)],
+    desc: s && s.summary,
+    lines: [d.nextStep ? el("p", {className: "qnext"}, [el("b", {textContent: "Next: "}), ...richText(d.nextStep, d.refs)]) : null],
+    folds: [d.description || d.source ? fold("det-" + id, "Details", detailBox(labeled("What could happen", d.description ? prose(d.description, d.refs) : null),
+      d.risk && titleOf(d, d.risk) !== d.risk ? labeled("Risk", prose(d.risk, d.refs)) : [], srcLine(d.source), d.confirmedBy ? el("p", {className: "qsrc", textContent: "Confirmed by " + d.confirmedBy}) : null)) : null,
+      d._live ? null : fold("edit-" + id, "Edit next step", el("div", {className: "qdetail"}, textSave("next-" + id, `Next step for ${id}`, d.nextStep, "nextStep", d, v, {area: true, button: "Save next step", placeholder: "Next step"})))],
+    relText: `${d.risk || ""} ${d.description || ""} ${d.nextStep || ""}`,
+    controls: d._live ? [] : [sel("sev", "Severity", RISK_SEV, sev, d, v, "severity"), sel("rst", "Status", RISK_ST, d.status, d, v, "status")],
+    meta: [d.raised ? el("span", {textContent: "Raised " + qDate(d.raised)}) : null, sheetLink(d)],
+    edge: {High: "edge-crit", Medium: "edge-warn"}[sev] || "",
+  });
+}
+
+// ---- Decisions: what was decided, its state, and who decides ----
+function decisionCard(v, d, closed){
+  const id = d.id, s = summaryOf(id), pending = d.status === "pending", title = titleOf(d, d.decision);
+  return scanCard(v, d, closed, {
+    dot: dotFor(d.status),
+    title,
+    chips: [pending ? dateChip(d.neededBy, false, "Needed") || pill("s-prog", "Pending") : d.status !== "approved" ? pill("s-na", cap(d.status)) : null, pending ? ownerChip(d.approver || d.driver, "Decides") : null],
+    desc: s && s.summary,
+    folds: [title !== String(d.decision || "").trim() ? fold("full-" + id, "Full decision", detailBox(prose(d.decision, d.refs))) : null,
+      d.justification ? fold("why-" + id, "Why", detailBox(prose(d.justification, d.refs), srcLine(d.source))) : null],
+    relText: `${d.decision || ""} ${d.justification || ""}`,
+    controls: d._live ? [] : [sel("dst", "Status", DEC_ST, d.status, d, v, "status"), el("label", {className: "ctl"}, [el("span", {textContent: "Approver"}), ...textSave("appr-" + id, `Approver for ${id}`, d.approver, "approver", d, v, {placeholder: "Approver"})])],
+    meta: [!pending && d.date ? el("span", {textContent: "Decided " + qDate(d.date)}) : null, ...(!pending && d.approver && d.approver === d.driver ? [el("span", {textContent: "Decided by " + d.approver})]
+      : [d.driver ? el("span", {textContent: "Driven by " + d.driver}) : null, !pending && d.approver ? el("span", {textContent: "Approved by " + d.approver}) : null]), sheetLink(d)],
+    edge: pending ? dateEdge(d.neededBy) : "",
+  });
+}
+
+// ---- Checklist rows ----
+function checkCard(v, d, closed){
+  return scanCard(v, d, closed, {
+    dot: dotFor(d.status),
+    title: shortTitle(d.task),
+    folds: [String(d.task || "").length > 90 ? fold("full-" + d.id, "Full item", detailBox(prose(d.task))) : null],
+    after: [el("div", {className: "controls"}, textSave("cnote-" + d.id, `Note for ${d.id}`, d.note, "note", d, v, {placeholder: "Note"}))],
+    controls: [sel("cst", "Status", CHECK_ST, d.status, d, v, "status")],
+    meta: [el("span", {textContent: "Row " + d.row})],
+  });
+}
+
+function fold(key, label, body){
+  const det = el("details", {className: "detail", open: openText.has(key)}, [el("summary", {textContent: label}), body]);
+  det.ontoggle = () => det.open ? openText.add(key) : openText.delete(key);
+  return det;
+}
+
+function glossCard(v, d){
+  const id = d.id, ro = !canEdit(d);
+  const face = [el("span", {className: "face", textContent: d.term || id}), d.expands ? el("span", {className: "mono", textContent: d.expands}) : null,
+    el("span", {className: "tags"}, [d.shared ? pill("s-kind", "Shared") : null, d.remove ? pill("s-na", "Remove") : null, isPending(v, d) ? pill("s-sync", d.synced ? "Not filed yet" : "New, not filed") : null])];
+  const inside = [];
+  if (ro || !editing.has("g-" + id)) {
+    inside.push(el("dl", {className: "facts"}, [["Means", d.means], ["Also called", d.aka], ["Related", (d.related || []).join(", ")]].filter(x => x[1]).flatMap(([k, val]) => [el("dt", {textContent: k}), el("dd", {textContent: val})])));
+    if (!ro) inside.push(el("div", {className: "controls"}, [
+      el("button", {type: "button", id: "gedit-" + id, textContent: "Edit", onclick: () => { editing.add("g-" + id); render(); }}),
+      d.remove ? el("button", {type: "button", id: "gkeep-" + id, textContent: "Keep it", onclick: () => save(v, d, {remove: false})})
+        : el("button", {type: "button", id: "grm-" + id, textContent: "Remove", onclick: () => save(v, d, {remove: true})})]));
+  } else {
+    const f = (field, label, area) => { const n = el(area ? "textarea" : "input", {id: `g-${field}-${id}`, value: drafts[`g-${field}-${id}`] ?? d[field] ?? ""}); if (!area) n.type = "text"; n.oninput = () => { drafts[`g-${field}-${id}`] = n.value; }; return el("label", {}, [label, n]); };
+    inside.push(el("div", {className: "fields"}, [f("term", "Term"), f("expands", "Stands for (acronyms)"), f("means", "What it means here", true), f("aka", "Other names, comma-separated")]),
+      el("div", {className: "controls"}, [el("button", {type: "button", className: "primary", id: "gsave-" + id, textContent: "Save", onclick: () => {
+        const patch = {}; ["term", "expands", "means", "aka"].forEach(x => { const val = drafts[`g-${x}-${id}`]; if (val != null) patch[x] = val.trim(); });
+        if (patch.term === "" || patch.means === "") { notice("A term needs a name and a meaning."); return; }
+        save(v, d, patch, () => { ["term", "expands", "means", "aka"].forEach(x => delete drafts[`g-${x}-${id}`]); editing.delete("g-" + id); });
+      }}), el("button", {type: "button", textContent: "Cancel", onclick: () => { editing.delete("g-" + id); render(); }})]));
+  }
+  inside.push(feedbackPanel(v, d));
+  return rcard("gloss-" + id, face, inside.filter(Boolean));
+}
+
+function agentCard(v, d, closed){
+  const id = d.id, ro = !canEdit(d), chosen = d.decision || "";
+  const face = [el("span", {className: "face", textContent: d.title || id}), el("span", {className: "tags"}, [pill("s-kind", d.agent || "agent"),
+    d.appliesTo === "general" ? pill("s-scope", "Every project") : pill("s-todo", "This project"),
+    closed ? pill("s-na", AGENT_DEC[chosen] || d.status) : null, isPending(v, d) ? pill("s-sync", "Not filed yet") : null])];
+  const note = el("textarea", {id: "anote-" + id, value: drafts["anote-" + id] ?? d.note ?? "", placeholder: "Note (optional)", disabled: ro});
+  note.setAttribute("aria-label", `Note for ${id}`); note.oninput = () => { drafts["anote-" + id] = note.value; };
+  const btn = (val) => el("button", {type: "button", id: `ag-${val}-${id}`, className: chosen === val ? "chosen" : "", textContent: AGENT_DEC[val], disabled: ro, onclick: () => save(v, d, {decision: val, note: note.value.trim()}, () => delete drafts["anote-" + id])});
+  const inside = [el("dl", {className: "facts"}, [["Change", d.change], ["Why", d.why], ["Raised", d.raised], ["Source", d.source]].filter(x => x[1]).flatMap(([k, val]) => [el("dt", {textContent: k}), el("dd", {}, richText(val))]))];
+  // Only a general proposal holds no project details, so only it can go to Lobot's public repository.
+  if (d.status === "proposed") inside.push(note, d.appliesTo === "general" ? null : el("p", {className: "fbhint", textContent: "This one is about this project only, so it can't be reported to Lobot."}), el("div", {className: "controls"}, [btn("project"), d.appliesTo === "general" ? btn("lobot") : null, btn("dismiss"),
+    ...(chosen ? [el("button", {type: "button", textContent: "Undo", disabled: ro, onclick: () => save(v, d, {decision: "", note: ""})})] : [])]));
+  else if (d.issue) inside.push(el("div", {}, [link(d.issue, "Open the Lobot issue")]));
+  return rcard("agent-" + id, face, inside);
+}
+
+// ---- Adding items ----
+function nextId(coll, prefix){
+  const max = data[coll].reduce((m, d) => Math.max(m, parseInt(String(d.id).replace(/\D/g, ""), 10) || 0), 0);
+  return prefix + String(max + 1).padStart(3, "0");
+}
+function scopeSelect(id){
+  const s = el("select", {id}); s.setAttribute("aria-label", "Scope");
+  Object.entries(SCOPES).forEach(([k, l]) => s.append(el("option", {value: k, textContent: l, selected: k === (scopeF === "any" ? "all" : scopeF)})));
+  s.hidden = !HAS_SCOPES; return s;
+}
+const ADD = {questions: ["What do you need answered?", "Add question"], product: ["What does the team need to know?", "Add question for others"], mine: ["What do you need to do?", "Add task"],
+  risks: ["The risk in a few words", "Add risk"], glossary: ["The term", "Add term"]};
+function addForm(v){
+  if (!ADD[v.key] || !canWrite) return null;
+  const f = el("form", {className: "add", id: "add-" + v.key});
+  const keep = (n, k) => { if (drafts[k] != null) n.value = drafts[k]; n.addEventListener("input", () => { drafts[k] = n.value; }); };
+  const text = el(v.key === "glossary" || v.key === "risks" ? "input" : "textarea", {id: "new-" + v.key, required: true, placeholder: ADD[v.key][0]});
+  if (text.tagName === "INPUT") { text.type = "text"; text.maxLength = 80; }
+  text.setAttribute("aria-label", ADD[v.key][0]); keep(text, "new-" + v.key);
+  const scope = scopeSelect("newscope-" + v.key), row = el("div", {className: "row"}, v.key === "glossary" ? [] : [scope]);
+  let due, sev, ask, kind, pri, desc, expands;
+  if (Q_KINDS[v.key]) {
+    kind = el("select", {id: "newkind-" + v.key}); kind.setAttribute("aria-label", "Kind");
+    Object.entries(Q_KINDS[v.key]).forEach(([val, l]) => kind.append(el("option", {value: val, textContent: l})));
+    pri = selectFor("newpri-" + v.key, "Priority", Q_PRI, "medium", () => {}, Q_PRI_LABEL); row.append(kind, pri);
+  }
+  if (v.key === "product") { ask = el("input", {id: "newask-product", type: "text", placeholder: "Who answers it", className: "grow"}); ask.setAttribute("aria-label", "Who answers it"); keep(ask, "newask-product"); row.append(ask); }
+  if (v.key === "mine") { due = el("input", {id: "newdue-mine", type: "date"}); due.setAttribute("aria-label", "Due date"); keep(due, "newdue-mine"); row.append(due); }
+  if (v.key === "risks") { sev = selectFor("newsev", "Severity", RISK_SEV, "TBD", () => {}); row.append(sev); desc = el("textarea", {id: "newdesc-risks", placeholder: "What could go wrong, and what it would affect"}); desc.setAttribute("aria-label", "Risk description"); keep(desc, "newdesc-risks"); }
+  if (v.key === "glossary") {
+    expands = el("input", {id: "newexp-glossary", type: "text", placeholder: "Stands for (acronyms only)", className: "grow"}); expands.setAttribute("aria-label", "Stands for"); keep(expands, "newexp-glossary"); row.append(expands);
+    desc = el("textarea", {id: "newdesc-glossary", placeholder: "What it means on this project", required: true}); desc.setAttribute("aria-label", "Meaning"); keep(desc, "newdesc-glossary");
+  }
+  const btn = el("button", {className: "primary", type: "submit", textContent: ADD[v.key][1]}); row.append(btn);
+  f.append(el("h3", {textContent: ADD[v.key][1]}), text, ...(desc ? [desc] : []), row);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const val = text.value.trim(); if (!val || !db) return;
+    const now = new Date().toISOString(), sc = HAS_SCOPES ? scope.value : "all";
+    let id, doc;
+    if (v.key === "questions" || v.key === "product") { id = nextId("questions", "Q-"); doc = {question: val, about: kind.value, priority: pri.value, ask: ask ? ask.value.trim() : "", raised: today(), status: "open", answer: "", scope: sc}; }
+    else if (v.key === "risks") { id = nextId("risks", "R-"); doc = {risk: val, description: desc.value.trim(), severity: sev.value, status: "Open", nextStep: "", confirmedBy: "", scope: sc}; }
+    else if (v.key === "glossary") {
+      if (!desc.value.trim()) { desc.focus(); notice("Say what the term means here."); return; }
+      id = val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!id) { notice("Use letters or numbers in the term."); return; }
+      if (data.glossary.some(x => x.id === id)) { notice(`“${val}” is already in the glossary.`); return; }
+      doc = {term: val, expands: expands.value.trim(), means: desc.value.trim(), aka: "", related: [], shared: false, remove: false};
+    }
+    else { id = nextId("tasks", "T-"); doc = {summary: val, owner: CONFIG.pm, mine: true, due: due.value, status: "open", note: "", link: "", scope: sc}; }
+    btn.disabled = true;
+    try { await db.collection(v.coll).doc(id).set({id, ...doc, source: "Added on the dashboard", synced: null, createdAt: now}); notice("");
+      ["new-", "newdue-", "newdesc-", "newask-", "newexp-"].forEach(p => delete drafts[p + v.key]); }
+    catch (err) { notice("That wasn't added. You may only have view access to this page."); btn.disabled = false; }
+  };
+  return f;
+}
+
+async function save(v, d, patch, after){
+  if (!db || !canEdit(d)) return;
+  try { await db.collection(v.coll).doc(d.id).update({...patch, updatedAt: new Date().toISOString()}); notice(""); if (after) after(); render(); }
+  catch (e) { notice(`${d.id} wasn't saved. You may only have view access to this page.`); render(); }
+}
+
+render();
+(async () => {
+  db = await window.claude?.use?.("db");
+  if (!db) { notice("This view can't load the records from Lobot. Open it in claude.ai to see and work on them."); return; }
+  const user = await window.claude.use("user");
+  if (user) { const w = await user.can("data.write"); if (w === false) canWrite = false; }
+  if (Object.keys(LIVE).length) window.claude.use("mcp").then(m => { mcp = m; render(); autoRefresh(); });
+  const all = [...COLLS, "meta"], seen = new Set();
+  const ready = c => { seen.add(c); if (seen.size >= all.length && !loaded) { loaded = true; autoRefresh(); } render(); };
+  all.forEach(c => db.collection(c).onSnapshot(snap => { data[c] = snap.docs.map(x => ({...x.data(), id: x.id})); ready(c); },
+    () => { notice(`The ${c} list couldn't load. Reload the page to try again.`); ready(c); }));
+})();
+</script>
+</body>
+</html>

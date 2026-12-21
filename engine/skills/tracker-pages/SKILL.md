@@ -89,7 +89,8 @@ On a project without the review desk, publish it the first time Lucy finishes pr
 - a field that differs from its `synced` value (an edit),
 - a document with `synced: null` (an item added on the page),
 - an open document in the RACI page's `requests`,
-- a proposal on the review desk with a `decision`.
+- a proposal on the review desk with a `decision`,
+- on the dashboard, also feedback, refresh requests, glossary changes, and decided agent proposals (dashboard skill, "Keep it in sync").
 
 List them for the PM in one short list per page. Then file each through its record's skill, at Lucy's autonomy for that record: an edit to a junior area is a proposal until the PM approves it (the PM making the edit on the page counts as the PM's request, not as approval of anything the assistant infers from it). After writing the file, update the document's `synced` to match (or close the request), so the page's waiting list clears.
 
