@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.43.1](https://github.com/Lullabot/lobot/compare/v0.43.0...v0.43.1) (2026-11-24)
+
+### Fixed
+
+* **engine:** Lobot tells you when a new version is out, on your first session of the day, when the dashboard is refreshed, and in the cleanup ([85836cf](https://github.com/Lullabot/lobot/commit/85836cf12ebd885b6f2d28f6dcc054be2163ebdc))
+
+## [0.43.0](https://github.com/Lullabot/lobot/compare/v0.42.2...v0.43.0) (2026-11-24)
+
+### Added
+
+* **engine:** Lobot asks how comfortable you are with git and the terminal, and walks you through pushing yourself when your assistant can't ([3fbc59c](https://github.com/Lullabot/lobot/commit/3fbc59c9eefe5258242c42beb7f55227fbb8d554))
+
 ## [0.42.2](https://github.com/Lullabot/lobot/compare/v0.42.1...v0.42.2) (2026-11-19)
 
 ### Fixed
