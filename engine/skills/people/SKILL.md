@@ -71,7 +71,7 @@ Rules:
 - **`aka`** holds nicknames, preferred names ("goes by"), and misspellings seen in transcripts, so mentions resolve to the right person. Not a name someone else happened to use for them that they don't go by: note who said it in the meeting notes instead.
 - **`ids`** keys are lowercase service names. Add new services as needed. Work contact info only; no personal phone numbers or addresses.
 - **`owns`**: a few words each, specific to this project. No generic filler ("team communication").
-- **`notes`**: dated and sourced where possible (`2026-07-08: ... (Content Hub Weekly)`). Keep only what helps someone work with this person.
+- **`notes`**: dated and sourced where possible (`2026-07-08: ... (Content Hub Weekly)`). Keep only facts about the person that help someone work with them: background, availability, how they like to be reached, who they stand in for. What they did or are working on (reviewing a pull request, picking up a ticket) isn't a note: it goes stale in days, and it already has a home in the tracker, the work breakdown, or the journal. Helping in someone else's area is at most a Consulted entry in the RACI.
 - **Unverified facts** — anything inferred rather than stated by a source or the PM — end with `(unverified)`. Remove the marker when the PM or a source confirms it.
 
 ## Sources for Lullabot staff
