@@ -263,6 +263,14 @@ details.pending{border:1px solid var(--line);border-left:3px solid var(--sync);b
 details.pending>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px;list-style-position:outside}
 details.pending>summary .hint{font-weight:400;font-size:13px;color:var(--muted)}
 details.pending>.pendin{display:grid;gap:10px;margin-top:10px}
+/* Sources page: a button beside the title opens it; one list per group of sources */
+.titlerow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.srcbtn{display:inline-flex;gap:6px;align-items:center;flex:none}
+.srcbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.srcitem{padding:10px 16px;display:grid;gap:3px;font-size:14px;min-width:0}
+.srcitem .srchead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.srcitem .loc{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.srcitem .loc a{color:var(--muted)}
 @media (max-width:520px){dl.facts{grid-template-columns:1fr}details.rcard .inside{padding-left:16px}}
 </style>
 </head>
@@ -270,7 +278,10 @@ details.pending>.pendin{display:grid;gap:10px;margin-top:10px}
 <div class="wrap">
   <header>
     <div class="byline" id="byline"><div class="eyebrow" id="eyebrow">Lobot</div></div>
-    <h1 id="title">Dashboard</h1>
+    <div class="titlerow">
+      <h1 id="title">Dashboard</h1>
+      <button type="button" class="srcbtn" id="sourcesBtn" aria-pressed="false" title="Where Lobot gets this project's data"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>Sources</button>
+    </div>
   </header>
 
   <div class="notice" id="notice" hidden></div>
@@ -510,7 +521,10 @@ if (HAS_SCOPES) {
 
 // ---- Tabs ----
 const fromHash = location.hash.replace("#", "");
-current = TOP.some(t => t.key === fromHash) ? fromHash : (TOP.some(t => t.key === store.get("dashboard-tab")) ? store.get("dashboard-tab") : "home");
+// The Sources page isn't a tab: the button beside the title opens it, and any tab leaves it.
+const isPage = k => k === "sources" || TOP.some(t => t.key === k);
+current = isPage(fromHash) ? fromHash : (isPage(store.get("dashboard-tab")) ? store.get("dashboard-tab") : "home");
+$("sourcesBtn").onclick = () => selectTab(current === "sources" ? "home" : "sources");
 function selectTab(key, focus){
   current = key; store.set("dashboard-tab", key);
   try { history.replaceState(null, "", "#" + key); } catch (e) {}
@@ -529,14 +543,22 @@ function render(){
   const act = document.activeElement, actId = act && act.id && act.closest && act.closest("#panel") ? act.id : null;
   const sel = actId && "selectionStart" in act ? [act.selectionStart, act.selectionEnd] : null;
   const info = data.meta.find(d => d.id === "info") || {};
+  $("eyebrow").textContent = info.lobotVersion ? "Lobot " + info.lobotVersion : "Lobot";
+  const onSources = current === "sources";
+  $("sourcesBtn").setAttribute("aria-pressed", String(onSources));
 
   TOP.forEach(t => {
     const c = $("count-" + t.key);
     if (c) { const n = attentionCount(t); c.textContent = loaded ? n : "–"; c.className = "count" + (n ? " hot" : " zero"); }
-    const b = $("tab-" + t.key); b.setAttribute("aria-selected", String(t.key === current)); b.tabIndex = t.key === current ? 0 : -1;
+    const b = $("tab-" + t.key); b.setAttribute("aria-selected", String(t.key === current)); b.tabIndex = t.key === current || (onSources && t.key === "home") ? 0 : -1;
   });
-  $("panel").setAttribute("aria-labelledby", "tab-" + current);
+  $("panel").setAttribute("aria-labelledby", onSources ? "sourcesBtn" : "tab-" + current);
   renderWaiting();
+  if (onSources) {
+    $("scopeBar").hidden = true; $("srcbar").hidden = true;
+    $("panel").replaceChildren(...(loaded ? renderSources() : [el("p", {className: "empty", textContent: "Loading…"})]));
+    return;
+  }
 
   const t = TOP.find(x => x.key === current);
   // The site filter sits above the tabs and stays put; on tabs it doesn't narrow, it dims and says so.
@@ -595,6 +617,28 @@ function renderSource(t, info){
     if (asked) kids.push(el("div", {style: "flex-basis:100%", textContent: "Claude refreshes it at the next sync: the start of a session, “update the dashboard”, or the scheduled filing."}));
   }
   bar.replaceChildren(...kids); bar.hidden = false;
+}
+
+// ---- Sources: where Lobot reads this project's data (meta/sources), grouped as the assistant lists them ----
+const EDIT_LABEL = {locked: "Locked", ask: "Edits need approval", ok: "Lobot may edit"};
+function renderSources(){
+  const doc = data.meta.find(d => d.id === "sources") || {};
+  const items = doc.items || [];
+  const out = [el("h2", {textContent: "Sources"}),
+    el("p", {className: "sub", textContent: "Where Lobot reads this project's data: files and folders on your computer, Google Drive, and connected apps. Ask Claude to add or change one."})];
+  if (doc.at) out.push(el("p", {className: "fbhint", textContent: "Updated " + when(doc.at)}));
+  if (!items.length) { out.push(el("p", {className: "empty", textContent: "The list shows up here once Claude refreshes the dashboard."})); return out; }
+  const groups = new Map();
+  items.forEach(it => { const g = it.group || "Other"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); });
+  for (const [g, list] of groups) {
+    out.push(el("h4", {textContent: g}));
+    out.push(el("ol", {className: "deck"}, list.map(it => el("li", {className: "srcitem"}, [
+      el("div", {className: "srchead"}, [el("h3", {}, it.link && safeHref(it.link) ? link(it.link, it.label) : el("span", {textContent: it.label || it.path || ""})),
+        it.kind ? pill("s-kind", it.kind) : null, it.edit && EDIT_LABEL[it.edit] ? pill("s-na", EDIT_LABEL[it.edit]) : null]),
+      it.detail ? el("span", {className: "fbhint", textContent: it.detail}) : null,
+      it.path ? el("span", {className: "loc", textContent: it.path}) : it.link && safeHref(it.link) ? el("span", {className: "loc"}, link(it.link, it.link)) : null]))));
+  }
+  return out;
 }
 
 // ---- Home: Today, This week, and Recent activity ----
