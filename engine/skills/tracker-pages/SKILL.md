@@ -1,6 +1,6 @@
 ---
 name: tracker-pages
-description: Publish and sync the tracker pages (risks, decisions, RACI, questions, checklists) and the review desk, which is the dashboard. Use for "show me the risks", "the dashboard", "what needs me?", after processing a file, at session start and close.
+description: Publish and sync the tracker pages (risks, decisions, RACI, questions, checklists) and the review desk. Use for "show me the risks", "the review desk", and, when the project has no dashboard page, "the dashboard" and "what needs me?"; after processing a file, at session start and close.
 ---
 
 # Tracker pages
@@ -48,7 +48,7 @@ If the assistant can't open pages, answer from the file and say the page link is
 
 ## Review desk
 
-The review desk is the PM's one stop for everything that needs them, and what "the dashboard" means. The record pages above show one whole record each; the desk shows only what needs attention across all of them, one tab each, with a count on every tab. It is the PM's internal tool: don't suggest sharing it.
+The review desk is the PM's one stop for everything that needs them, and what "the dashboard" means on a project without a dashboard page (dashboard skill). The record pages above show one whole record each; the desk shows only what needs attention across all of them, one tab each, with a count on every tab. It is the PM's internal tool: don't suggest sharing it.
 
 | Tab | Seeded from | What goes in |
 |---|---|---|
@@ -89,7 +89,8 @@ On a project without the review desk, publish it the first time Lucy finishes pr
 - a field that differs from its `synced` value (an edit),
 - a document with `synced: null` (an item added on the page),
 - an open document in the RACI page's `requests`,
-- a proposal on the review desk with a `decision`.
+- a proposal on the review desk with a `decision`,
+- on the dashboard, also feedback, refresh requests, glossary changes, and decided agent proposals (dashboard skill, "Keep it in sync").
 
 List them for the PM in one short list per page. Then file each through its record's skill, at Lucy's autonomy for that record: an edit to a junior area is a proposal until the PM approves it (the PM making the edit on the page counts as the PM's request, not as approval of anything the assistant infers from it). After writing the file, update the document's `synced` to match (or close the request), so the page's waiting list clears.
 

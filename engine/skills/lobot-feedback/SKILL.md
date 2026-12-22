@@ -27,6 +27,7 @@ Skip anything about the project itself (its people, its clients, its tools). Tha
 - Make one short offer per topic, naming the problem and what you'd ask Lobot to change: "That correction applies to any project. Want me to report it to Lobot?"
 - If the PM says no, don't offer that topic again this session. If several things come up in a session, offer them together at the end, not one by one.
 - An agent can't ask the PM (see `delegation.md`). It lists candidates in its report, and the assistant makes the offer.
+- When the project has a dashboard, log a candidate about an agent in `docs/agent-proposals.yaml` (agent-proposals skill) instead of offering in chat: the PM decides it on the Agents tab, and "Report to Lobot" brings it back here.
 
 ## Draft
 
