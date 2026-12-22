@@ -23,6 +23,7 @@ Atlassian renamed core concepts in 2025. Older docs, plugins, and APIs still use
 | Work item | Issue | |
 | Work type | Issue type | Epic, Story, Task, Bug, Subtask, … |
 | Company-managed space | Classic project | Settings (workflows, work types, fields) come from shared schemes. Can share settings with other spaces. |
+| Custom filters | Quick filters | On a board. Renamed in the new board view, which is rolling out to company-managed spaces; older boards and docs may still say quick filters. |
 | Team-managed space | Next-gen project | Settings belong to the space alone. Cannot share settings. |
 
 ## Choosing a space setup
@@ -62,7 +63,7 @@ Switching is easiest before the space has work items; afterward, Jira asks how t
 
 ## Copying a board
 
-Boards are not copied with space settings. A board is a saved filter plus its configuration (columns, swimlanes, quick filters, card layout).
+Boards are not copied with space settings. A board is a saved filter plus its configuration (columns, swimlanes, custom filters, card layout).
 
 1. Open the source board's **⋯ menu → Copy board**.
 2. Edit the copy's saved filter so it selects the new space (`project = NEWKEY`), and rename the board and filter.
@@ -70,6 +71,8 @@ Boards are not copied with space settings. A board is a saved filter plus its co
 4. Remove or rename the board the space template created, so the team has one obvious board.
 
 A copied board keeps its type (Scrum or Kanban). Only company-managed boards can be copied; a team-managed board has no saved filter or board configuration to copy, so match it by hand on the new space's board (columns, estimation, swimlanes, quick filters).
+
+**Custom filters (checked December 2026).** On a company-managed board's new view, add and edit them under *More actions (•••) → Manage custom filters*; on the older view, under *••• → Configure board → Custom filters*. It takes a space admin or board admin. If they don't show above the board, turn them on in the board's *View settings*.
 
 When a space's settings were switched after creation, its template board may show the new statuses as unmapped: map them under *Board settings → Columns* before the team starts using it.
 
