@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.46.0](https://github.com/Lullabot/lobot/compare/v0.45.4...v0.46.0) (2026-12-22)
+
+### Added
+
+* **engine:** the dashboard shows Lobot's version and a Sources page listing every file, folder, and app it reads ([#86](https://github.com/Lullabot/lobot/issues/86)) ([16f0f51](https://github.com/Lullabot/lobot/commit/16f0f517c6f4b145f31b566d30f77eedef3aec7f))
+
 ## [0.45.4](https://github.com/Lullabot/lobot/compare/v0.45.3...v0.45.4) (2026-12-22)
 
 ### Fixed
