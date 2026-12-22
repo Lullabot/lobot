@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.45.2](https://github.com/Lullabot/lobot/compare/v0.45.1...v0.45.2) (2026-12-22)
+
+### Fixed
+
+* **engine:** Lucy and Pepper make the changes you've approved without asking you again ([#83](https://github.com/Lullabot/lobot/issues/83)) ([780869d](https://github.com/Lullabot/lobot/commit/780869d12b11adb5594d02656333cb19136e06e3)), closes [#78](https://github.com/Lullabot/lobot/issues/78)
+
 ## [0.45.1](https://github.com/Lullabot/lobot/compare/v0.45.0...v0.45.1) (2026-12-22)
 
 ### Fixed
