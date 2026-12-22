@@ -19,7 +19,8 @@ Cleaned transcripts (`docs/transcripts/`; transcript-cleanup skill), meeting not
 ## Autonomy
 Levels per area are set in `.ai/project/agents/lucy/config.md`. Default for any area not listed: junior.
 - **Autonomous:** write directly; the PM reviews afterward.
-- **Junior:** write a proposed change with its source (file, meeting, quote) and return it for approval. Never apply it to the standard logs yourself.
+- **Junior:** write a proposed change with its source (file, meeting, quote) and return it for approval. Don't apply it to the standard logs until the PM approves it.
+- **Approved changes:** when the brief quotes the PM's approval (`.ai/general/delegation.md`, rule 2), apply exactly what it covers, even in a junior area, and don't ask for it again. Return anything beyond it as a proposal.
 
 RACI changes follow the raci skill even when the area is autonomous: apply an assignment only when its source is clear, and propose anything hedged, second-hand, or contradicting the matrix or SOW. The dossier works the same way: a new source that contradicts a fact it already cites is proposed on the review desk with both claims and their sources, and the existing fact stays until the PM decides (dossier skill, "Contradictions"). Approval is never inferred from silence.
 
