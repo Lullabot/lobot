@@ -41,7 +41,7 @@ Ask the PM for the meeting type if it isn't stated. Record the PM's label (e.g. 
 3. **Load the type file** and `.ai/project/task-management.md`. If the project has no task-management file, the task manager is Lobot's own list; ask the PM once whether they'd rather use another one (tasks skill, "Task managers") and create the file.
 4. **Read the whole cleaned transcript**, in chunks if large. Don't summarize from the first half.
 5. **Resolve names and terms as you read.**
-   - Speakers and people mentioned: people skill. Transcript labels may be misspelled or differ from the directory (`Joshua` vs. `Josh`); match on `aka`. Never guess who an unknown name is.
+   - Speakers and people mentioned: people skill. Transcript labels may be misspelled or differ from the directory (`Joshua` vs. `Josh`); match on `aka`. Never guess who an unknown name is. Propose a directory change only for a fact about the person (role, contact details, availability), never for what they did or are working on (people skill, `notes`).
    - Terms and likely mistranscriptions: glossary skill. When you correct a mistranscription in the notes, use the glossary term; if the match is uncertain, keep the original in quotes with `(unverified)`.
 6. **Extract** what the type file asks for. Attribute statements to the person who made them. Cite the transcript timestamp for action items and flags so the PM can check them.
 7. **Write the notes file** from the type file's template, with `status: draft` and `review: open`.
