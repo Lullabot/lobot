@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.45.0](https://github.com/Lullabot/lobot/compare/v0.44.0...v0.45.0) (2026-12-22)
+
+### Added
+
+* **engine:** one dashboard to pin in the sidebar, with a tab for each daily tool and cards you can scan ([#80](https://github.com/Lullabot/lobot/issues/80)) ([3a4a4f4](https://github.com/Lullabot/lobot/commit/3a4a4f4d9a07502a0d670b0cf551ed5a087a60d6)), closes [#67](https://github.com/Lullabot/lobot/issues/67)
+
+### Fixed
+
+* **engine:** your boards and review desk show Lobot, Lucy, and Pepper's avatars ([#73](https://github.com/Lullabot/lobot/issues/73)) ([f2691f8](https://github.com/Lullabot/lobot/commit/f2691f8e048abf054991af7999185bf45be18400))
+
 ## [0.44.0](https://github.com/Lullabot/lobot/compare/v0.43.2...v0.44.0) (2026-12-22)
 
 ### Added
