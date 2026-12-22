@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.45.3](https://github.com/Lullabot/lobot/compare/v0.45.2...v0.45.3) (2026-12-22)
+
+### Fixed
+
+* **engine:** Lucy no longer proposes people notes about someone's daily work ([#84](https://github.com/Lullabot/lobot/issues/84)) ([0cae22c](https://github.com/Lullabot/lobot/commit/0cae22ca27adb95f8cef21e637f099f2fc364247)), closes [#79](https://github.com/Lullabot/lobot/issues/79)
+
 ## [0.45.2](https://github.com/Lullabot/lobot/compare/v0.45.1...v0.45.2) (2026-12-22)
 
 ### Fixed
