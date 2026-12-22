@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.45.4](https://github.com/Lullabot/lobot/compare/v0.45.3...v0.45.4) (2026-12-22)
+
+### Fixed
+
+* **engine:** Jira setup steps point to custom filters, the new name for quick filters ([#85](https://github.com/Lullabot/lobot/issues/85)) ([7544ffb](https://github.com/Lullabot/lobot/commit/7544ffb5c22641db9c40d46cb95af8226fd91d2e)), closes [#76](https://github.com/Lullabot/lobot/issues/76)
+
 ## [0.45.3](https://github.com/Lullabot/lobot/compare/v0.45.2...v0.45.3) (2026-12-22)
 
 ### Fixed
