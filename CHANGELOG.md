@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.44.0](https://github.com/Lullabot/lobot/compare/v0.43.2...v0.44.0) (2026-12-22)
+
+### Added
+
+* **engine:** give each project a git-ignored local folder for the PM's own tool settings ([#70](https://github.com/Lullabot/lobot/issues/70)) ([cf8e377](https://github.com/Lullabot/lobot/commit/cf8e3778a621440aebdbddd3ccb9b710cf504310))
+
 ## [0.43.2](https://github.com/Lullabot/lobot/compare/v0.43.1...v0.43.2) (2026-12-22)
 
 ### Fixed
