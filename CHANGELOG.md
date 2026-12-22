@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.43.2](https://github.com/Lullabot/lobot/compare/v0.43.1...v0.43.2) (2026-12-22)
+
+### Fixed
+
+* **engine:** Lobot no longer misses or mixes up Todoist tasks based on who they're assigned to ([#71](https://github.com/Lullabot/lobot/issues/71)) ([cdd9a3b](https://github.com/Lullabot/lobot/commit/cdd9a3bbceb0cef93432592f43209a15647c3ad2))
+* **engine:** meeting notes reach the team as soon as they're written ([#81](https://github.com/Lullabot/lobot/issues/81)) ([c46237c](https://github.com/Lullabot/lobot/commit/c46237c2398ccdecd93a6af2e404d0ec7cf40ce5))
+
+### Wording and documentation
+
+* Get started walks you through three paths at your own comfort level with Git ([fc72e9a](https://github.com/Lullabot/lobot/commit/fc72e9ae411c5171f59373b80e453a3b9594a8ed))
+* split the Pages site into a short home page, a getting-started guide, and detail pages ([d2441ae](https://github.com/Lullabot/lobot/commit/d2441ae7853cdd6921e81403c60120e0be76b5d8))
+* the team's colors on the site match their new avatars ([af489ad](https://github.com/Lullabot/lobot/commit/af489ad10906f144d83f4fffcf71f5ee20198599))
+
 ## [0.43.1](https://github.com/Lullabot/lobot/compare/v0.43.0...v0.43.1) (2026-11-24)
 
 ### Fixed
