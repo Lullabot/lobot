@@ -84,7 +84,7 @@ Every tab but Home shows where its data comes from and when it was last refreshe
 
 As `pages.md`, "Publish a page", with these specifics:
 
-1. The template is `templates/dashboard.html`, copied to `tmp/dashboard.html`. Fill `{{PROJECT_NAME}}`, `{{PM_NAME}}` (as in `docs/people.yaml`), `{{SCOPES_JSON}}` (as for the tracker pages, `{}` on a single-site project), and `{{LIVE_JSON}}` (`CONFIG.live` above, `{}` when nothing refreshes live).
+1. The template is `templates/dashboard.html`, copied to `tmp/dashboard.html`. Fill `{{PROJECT_NAME}}`, `{{PM_NAME}}` (as in `docs/people.yaml`), `{{SCOPES_JSON}}` (as for the tracker pages, `{}` on a single-site project), and `{{LIVE_JSON}}` (`CONFIG.live` above, `{}` when nothing refreshes live). `fill-avatars.js` fills Lobot's and Lucy's avatars.
 2. Publish it, then declare `{"db": {}, "user": {}}`, adding `"mcp": {"servers": [...]}` only for live sources: `{"server": "host:todoist", "tools": ["find-tasks"]}` and `{"server": "Google Sheets", "tools": ["get_values"]}`. It's the PM's internal page: don't suggest sharing it.
 3. Seed every collection in one batch (above). Before seeding, create any missing record through its skill with no entries, as the review desk does, including `docs/agent-proposals.yaml`.
 4. Add it to the root `CLAUDE.md` "This project" table as "PM Dashboard", and tell the PM they can pin it in the sidebar.
