@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.45.1](https://github.com/Lullabot/lobot/compare/v0.45.0...v0.45.1) (2026-12-22)
+
+### Fixed
+
+* **engine:** your dashboard shows Lobot's avatar, and Lucy's beside her proposals ([#82](https://github.com/Lullabot/lobot/issues/82)) ([ab8af9b](https://github.com/Lullabot/lobot/commit/ab8af9b330fd47012c6d919f6178bf5ded407d32))
+
 ## [0.45.0](https://github.com/Lullabot/lobot/compare/v0.44.0...v0.45.0) (2026-12-22)
 
 ### Added
