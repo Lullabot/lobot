@@ -1,6 +1,6 @@
 ---
 name: tracker-pages
-description: Publish and sync the tracker pages (risks, decisions, RACI, questions, checklists) and the review desk, which is the dashboard. Use for "show me the risks", "the dashboard", "what needs me?", after processing a file, at session start and close.
+description: Publish and sync the tracker pages (risks, decisions, RACI, questions, checklists) and the review desk. Use for "show me the risks", "the review desk", and, when the project has no dashboard page, "the dashboard" and "what needs me?"; after processing a file, at session start and close.
 ---
 
 # Tracker pages
@@ -48,7 +48,7 @@ If the assistant can't open pages, answer from the file and say the page link is
 
 ## Review desk
 
-The review desk is the PM's one stop for everything that needs them, and what "the dashboard" means. The record pages above show one whole record each; the desk shows only what needs attention across all of them, one tab each, with a count on every tab. It is the PM's internal tool: don't suggest sharing it.
+The review desk is the PM's one stop for everything that needs them, and what "the dashboard" means on a project without a dashboard page (dashboard skill). The record pages above show one whole record each; the desk shows only what needs attention across all of them, one tab each, with a count on every tab. It is the PM's internal tool: don't suggest sharing it.
 
 | Tab | Seeded from | What goes in |
 |---|---|---|

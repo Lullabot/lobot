@@ -5,8 +5,9 @@ Usage: python3 validate.py [path/to/agent-proposals.yaml]
 
 Checks each entry: ID (AP-###, unique, in order), required fields, agent name,
 applies_to (project | general), status (proposed | applied | reported |
-dismissed), dates, and that a decided proposal says when, and a reported one
-links its issue.
+dismissed), dates, that a decided proposal says when, and that a reported one
+is general (a project one can't go to Lobot's public repository) and links its
+issue.
 Exit code 0 = valid (warnings may print), 1 = errors found.
 """
 DEFAULT_PATH = "docs/agent-proposals.yaml"
@@ -109,6 +110,8 @@ def check_entry(key, p, errors, warnings):
         errors.append(f"{where} {status} with no 'decided' date")
     if status == "proposed" and "decided" in p:
         warnings.append(f"{where} still proposed but has a 'decided' date")
+    if status == "reported" and p.get("applies_to") == "project":
+        errors.append(f"{where} only a general proposal can be reported to Lobot; this one is about the project")
     if status == "reported" and not p.get("issue"):
         errors.append(f"{where} reported with no 'issue' link")
     if p.get("issue") and not str(p["issue"]).startswith("http"):

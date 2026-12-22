@@ -64,8 +64,8 @@ Skills live in `.ai/general/skills/<name>/SKILL.md` (and `.ai/project/skills/`, 
 | A process finishes or starts (process markers); saving, committing, or pushing the Project Brain | save |
 | Creating or joining the Project Brain's repository | project-setup |
 | Access is missing (a token, a folder): say what it would enable and offer to walk the PM through it | guided-setup |
-| "Show me the risks", a record's page, the review desk ("what needs me?", even as a session's first request, and "the dashboard", when the project has no dashboard), PM changes made on a page | tracker-pages |
-| The dashboard ("open my dashboard", "what needs me?", one of its tabs, "update the dashboard" or "process the dashboard"), its pending proposals, feedback, and refresh requests | dashboard |
+| "Show me the risks", a record's page, the review desk (and, when the project has no dashboard, "the dashboard" and "what needs me?", even as a session's first request), PM changes made on a page | tracker-pages |
+| The dashboard, when the project has one ("open my dashboard", "what needs me?", even as a session's first request, one of its tabs, "update the dashboard" or "process the dashboard"), its pending proposals, feedback, and refresh requests | dashboard |
 | "What's this week look like?" | weekly-board |
 | "What do I need to know today?" | daily-board |
 | "Is that set up?", "where is this?", the project's setup; update it when something it shows changes | project-overview |

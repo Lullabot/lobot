@@ -133,6 +133,7 @@ ul.answer.alog{list-style:none;margin:0;display:grid;gap:6px;white-space:normal}
 .qmeta a{color:var(--muted)}
 .scard .qfolds details.fb{border:0;padding:0;margin:0;background:none}
 .scard .body>textarea,.scard .body>.controls{margin-left:calc(1.2em + 10px)}
+.scard .body>textarea{width:calc(100% - 1.2em - 10px)} /* full width less the indent, so it stays inside the card */
 @media (max-width:560px){.qhead{flex-wrap:wrap}.qchips{flex-basis:100%;justify-content:flex-start;margin-left:calc(1.2em + 10px)}}
 li.item.edge-crit{border-left-color:var(--crit)} li.item.edge-warn{border-left-color:var(--warn)} li.item.edge-calm{border-left-color:var(--calm)}
 .body{min-width:0;display:grid;gap:8px;align-content:start}
@@ -299,7 +300,7 @@ const CONFIG = {
   pm: "{{PM_NAME}}",             // the PM's name as in docs/people.yaml; new tasks default to this owner
   scopes: {{SCOPES_JSON}},       // {} on a single-site project, else {"site-a": "Site A", ...}
   // Sources the page reads itself (dashboard skill, "Sources and refresh"); {} when none.
-  // {tasks: {todoist: {projectId, sectionIds: [], excludeSectionIds: [], sectionScopes: {sectionId: scope}}},
+  // {tasks: {todoist: {projectId, pmUserId, sectionIds: [], excludeSectionIds: [], sectionScopes: {sectionId: scope}}},
   //  risks: [{spreadsheetId, range, title, url, scope, columns: {field: "Header"}}], decisions: [...], questions: [...]}
   live: {{LIVE_JSON}},
 };
@@ -410,7 +411,9 @@ const CANON = {severity: ["High", "Medium", "Low", "TBD"], priority: ["high", "m
 const STATUS_BY = {risks: ["Open", "Monitoring", "Closed"], decisions: ["pending", "approved", "denied", "superseded", "deprecated"], questions: ["open", "asked", "partly-answered", "answered"]};
 const TODOIST_MAX = 500;
 const TODOIST_PRI = {p1: "high", p2: "medium", p3: "low", p4: "unset"};
+// Reads every assignee's tasks, since the connector's default can hide the PM's, then marks as `mine` the PM's own and unassigned ones.
 async function readTodoist(cfg){
+  const isMine = t => !cfg.pmUserId || !t.responsibleUid || String(t.responsibleUid) === String(cfg.pmUserId);
   const out = []; let cursor;
   for (let page = 0; page * 100 < TODOIST_MAX; page++) {
     const input = {projectId: cfg.projectId, limit: 100, responsibleUserFiltering: "all"}; if (cursor) input.cursor = cursor;
@@ -418,7 +421,7 @@ async function readTodoist(cfg){
     const p = res.payload || {};
     (p.tasks || []).forEach(t => { if ((cfg.excludeSectionIds || []).includes(t.sectionId)) return; if (!cfg.sectionIds || !cfg.sectionIds.length || cfg.sectionIds.includes(t.sectionId)) out.push({scope: (cfg.sectionScopes || {})[t.sectionId] || "all", deadline: String(t.deadlineDate || "").slice(0, 10),
       id: t.id, summary: t.content || "", description: t.description || "", due: String(t.dueDate || "").slice(0, 10), status: t.checked ? "done" : "open",
-      priority: TODOIST_PRI[t.priority] || "unset", labels: t.labels || [], mine: true, link: `https://app.todoist.com/app/task/${t.id}`, source: "Todoist"}); });
+      priority: TODOIST_PRI[t.priority] || "unset", labels: t.labels || [], mine: isMine(t), link: `https://app.todoist.com/app/task/${t.id}`, source: "Todoist"}); });
     if (!p.hasMore || !p.nextCursor) break; cursor = p.nextCursor;
   }
   return out;
@@ -779,7 +782,7 @@ function renderViews(t, info){
   const add = isLive(v) ? null : addForm(v); if (add) kids.push(add);
   return kids;
 }
-function liveLead(v){ return v.live === "tasks" ? "Your open tasks in Todoist for this project. Change them in Todoist; press Refresh to see the change here." : "Read from the Google Sheets that hold this record. Change rows in the Sheet; press Refresh to see the change here."; }
+function liveLead(v){ return v.live === "tasks" ? (LIVE.tasks.todoist.pmUserId ? "Your open tasks in Todoist for this project, and any not assigned to anyone." : "Everyone's open tasks in Todoist for this project.") + " Change them in Todoist; press Refresh to see the change here." : "Read from the Google Sheets that hold this record. Change rows in the Sheet; press Refresh to see the change here."; }
 
 function qFilters(v, open){
   const f = qf[v.key];
@@ -918,10 +921,10 @@ const FB_KINDS = {
   decisions: {fix: "What to change in this entry", archive: "Deprecate it: why", teach: "What Lucy should do differently", lobot: "What Lobot should change for every project"},
   glossary: {teach: "What Lucy should know about this term", lobot: "What to change in this shared term"},
   people: {fix: "What's wrong or missing", archive: "Mark as former: since when", teach: "What Lucy should know about this person"},
-  agents: {lobot: "What to add before it goes to Lobot"},
 };
 function feedbackPanel(v, d){
-  const kinds = Object.entries(FB_KINDS[v.coll] || {}).filter(([k]) => !(d.shared && k !== "lobot" && k !== "teach") && !(k === "answer" && (!d._live || d.status === "answered")));
+  const kinds = Object.entries(FB_KINDS[v.coll] || {}).filter(([k]) => !(d.shared && k !== "lobot" && k !== "teach") && !(k === "answer" && (!d._live || d.status === "answered"))
+    && !(k === "lobot" && v.coll === "glossary" && !d.shared)); // only a shared term is Lobot's to change
   if (!kinds.length || !canWrite) return null;
   const key = "fb-" + v.coll + "-" + d.id, sent = data.feedback.filter(f => f.coll === v.coll && f.itemId === d.id);
   const kindKey = key + "-kind", chosen = drafts[kindKey] || kinds[0][0];
