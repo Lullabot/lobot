@@ -255,8 +255,16 @@ def check_sources(sources, layout, scopes, errors, warnings):
             warnings.append(f"{where} no since date: the first check will list every file in the folder")
         if kind != "folder" and ("since" in s or "subfolders" in s):
             warnings.append(f"{where} since and subfolders only apply to folders")
-        if purpose == "deliverable" and not s.get("record"):
-            errors.append(f"{where} a deliverable needs record: the Project Brain file it corresponds to")
+        if purpose == "deliverable":
+            if "filed_by" in s:
+                if not KEY_RE.match(str(s["filed_by"])):
+                    errors.append(f"{where} filed_by must be the name of the skill that keeps the file")
+                if "record" in s or "holds_record" in s:
+                    errors.append(f"{where} a deliverable has record (a Project Brain file it corresponds to) or "
+                                  "filed_by (a file kept only in Drive), not both")
+            elif not s.get("record"):
+                errors.append(f"{where} a deliverable needs record (the Project Brain file it corresponds to) "
+                              "or filed_by (the skill that keeps it, when it lives only in Drive)")
         rec = s.get("record")
         if isinstance(rec, list):
             if purpose != "deliverable":
@@ -289,8 +297,8 @@ def check_sources(sources, layout, scopes, errors, warnings):
                 errors.append(f"{where} a Sheet that holds a record needs edit: ask or ok")
         if purpose not in ("deliverable", "output") and ("record" in s or "shared_with_client" in s):
             warnings.append(f"{where} record and shared_with_client only apply to deliverables and output folders")
-        if purpose != "output" and "filed_by" in s:
-            warnings.append(f"{where} filed_by only applies to output folders")
+        if purpose not in ("deliverable", "output") and "filed_by" in s:
+            warnings.append(f"{where} filed_by only applies to deliverables and output folders")
         if "edit" in s:
             if s["edit"] not in EDIT_LEVELS:
                 errors.append(f"{where} edit must be one of: {', '.join(sorted(EDIT_LEVELS))} "
