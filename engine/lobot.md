@@ -55,6 +55,7 @@ Skills live in `.ai/general/skills/<name>/SKILL.md` (and `.ai/project/skills/`, 
 | An architecture decision (never a log entry) | adr |
 | An open question | questions |
 | A risk, or a development of a known one | risks |
+| A site's security audit or incident readiness; a drill or incident to log | security-audit |
 | An action item, the PM's or anyone's; the PM's task manager | tasks (todoist when it's Todoist) |
 | What the team will build, before tickets; only the PM marks items ready | work-breakdown |
 | Writing, organizing, or auditing tickets; ticket plans (the PM chooses the tracker; never assume) | tickets, via Pepper |
